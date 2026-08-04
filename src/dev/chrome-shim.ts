@@ -2,7 +2,39 @@
  * Minimal chrome.* stand-in so the content-script UI can be developed in a
  * plain browser tab with hot reload. Dev only — never part of a build.
  */
+import { MAGAZINES, PROMPTS } from './fixtures'
+import { liveRpc } from './live-rpc'
+
 type Listener = (...args: unknown[]) => void
+
+/**
+ * Dev RPC. Firebase-backed calls go to the real project via live-rpc; the
+ * prompts-server endpoints stay on fixtures because that API is separate.
+ */
+async function mockRpc(method: string, params: unknown): Promise<unknown> {
+  switch (method) {
+    case 'prompts.list':
+      return { prompts: PROMPTS, promptscounts: 7 }
+    case 'prompts.search': {
+      const q = (params as { query: string }).query.toLowerCase()
+      return PROMPTS.filter((p) => p.prompt.toLowerCase().includes(q))
+    }
+    case 'magazines.list':
+      return MAGAZINES
+    case 'config.get':
+      return { serverUrl: 'https://example.invalid' }
+    case 'ai.enhance':
+      return {
+        prompt:
+          (params as { prompt: string }).prompt +
+          ', ultra detailed, cinematic lighting, 8k',
+      }
+    case 'ai.imageToPrompt':
+      return { prompt: 'a moody portrait lit by a single window, 35mm film grain' }
+    default:
+      return liveRpc(method, params)
+  }
+}
 
 function makeArea(
   area: 'sync' | 'local',
@@ -58,10 +90,20 @@ export function installChromeShim() {
         removeListener: (l: Listener) => messageListeners.delete(l),
       },
       sendMessage: async (msg: unknown) => {
+        const envelope = msg as { __pg?: string; method?: string; params?: unknown }
+        if (envelope?.__pg === 'rpc') {
+          try {
+            return { ok: true, data: await mockRpc(envelope.method!, envelope.params) }
+          } catch (err) {
+            return { ok: false, error: err instanceof Error ? err.message : 'failed' }
+          }
+        }
         messageListeners.forEach((l) => l(msg, {}, () => {}))
         return { ok: true }
       },
-      openOptionsPage: () => window.open('/options/index.html', '_blank'),
+      openOptionsPage: () => window.open('/dev/options.html', '_blank'),
+      getURL: (path: string) => `/${path.replace(/^\//, '')}`,
+      getManifest: () => ({ oauth2: { client_id: 'dev.apps.googleusercontent.com' } }),
     },
   }
 

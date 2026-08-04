@@ -1,95 +1,241 @@
-import { initializeApp, type FirebaseApp } from 'firebase/app'
-import {
-  arrayUnion,
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  getFirestore,
-  query,
-  updateDoc,
-  where,
-  type Firestore,
-} from 'firebase/firestore/lite'
-import { FIREBASE_CONFIG } from '@/lib/config'
+import type {
+  CatalogGroup,
+  CatalogItem,
+  LicenseState,
+  TemplateGroup,
+} from '@/lib/catalog-types'
 import type { HistoryEntry } from '@/lib/api-types'
+import { authToken } from './auth'
+import {
+  getDocument,
+  listCollection,
+  patchDocument,
+  queryByField,
+} from './firestore-rest'
 
 /**
  * Firestore access, service-worker only.
  *
- * Deliberately `firebase/firestore/lite`, not the full SDK: the full client
- * talks over WebChannel and keeps a long-lived connection, which an MV3
- * service worker cannot hold — the worker is killed after ~30s idle and the
- * stream dies with it. The lite build is plain REST over fetch, so every call
- * is self-contained and survives the worker being recycled. v1 sidestepped
- * this by running the full SDK inside the content script, at the cost of
- * inheriting each page's CSP.
+ * These shapes were read off the live promptcreator360 project rather than
+ * inferred from v1's (entirely `any`-typed) code:
  *
- * Trade-off: no onSnapshot. v1 never used realtime listeners, so nothing is
- * lost.
+ *   filters/{Category}   → data: { title, data: [{ title, image }] }
+ *   templates/{Name}     → data: { title, subtitle, data: [{ title, image }] }
+ *   users/{randomId}     → email, plan, defaultKey, adminLogin, userInfo,
+ *                          History[], bookmarks[{ maintitle, data[] }], uuids[]
+ *
+ * Two details that are easy to get wrong: the user document id is a random
+ * Firestore id (NOT the auth UID), and history lives under `History` with a
+ * capital H.
  */
 
-let app: FirebaseApp | null = null
-let db: Firestore | null = null
+// ── Catalogue ─────────────────────────────────────────────────────────────
 
-function database(): Firestore {
-  if (!db) {
-    app = app ?? initializeApp(FIREBASE_CONFIG)
-    db = getFirestore(app)
-  }
-  return db
+function toGroup(raw: Record<string, unknown>): CatalogGroup | null {
+  const group = raw.data as
+    | { title?: string; subtitle?: string; data?: unknown[] }
+    | undefined
+  if (!group?.title || !Array.isArray(group.data)) return null
+
+  const items = group.data.filter(
+    (item): item is CatalogItem =>
+      typeof item === 'object' &&
+      item !== null &&
+      typeof (item as CatalogItem).title === 'string',
+  )
+  if (items.length === 0) return null
+
+  return { title: group.title, subtitle: group.subtitle, data: items }
 }
+
+async function readCatalog(name: 'filters' | 'templates'): Promise<CatalogGroup[]> {
+  const docs = await listCollection(name, await authToken())
+  return docs
+    .map((d) => toGroup(d.data))
+    .filter((g): g is CatalogGroup => g !== null)
+}
+
+/** Filters are one level — no document carries a subtitle. */
+export async function listFilters(): Promise<CatalogGroup[]> {
+  const groups = await readCatalog('filters')
+  return groups.sort((a, b) => a.title.localeCompare(b.title))
+}
+
+/**
+ * Templates are two levels: one document per (title, subtitle). Grouping them
+ * back into title → subgroups is what produces v1's second row of chips.
+ */
+export async function listTemplateGroups(): Promise<TemplateGroup[]> {
+  const groups = await readCatalog('templates')
+
+  const byTitle = new Map<string, TemplateGroup>()
+  for (const group of groups) {
+    const entry = byTitle.get(group.title) ?? { title: group.title, subgroups: [] }
+    entry.subgroups.push({
+      subtitle: group.subtitle?.trim() || group.title,
+      data: group.data,
+    })
+    byTitle.set(group.title, entry)
+  }
+
+  return [...byTitle.values()].sort((a, b) => a.title.localeCompare(b.title))
+}
+
+// ── User document ─────────────────────────────────────────────────────────
+
+export type BookmarkGroup = { maintitle: string; data: CatalogItem[] }
 
 export interface UserDoc {
   email?: string
   plan?: boolean
+  adminLogin?: boolean
   defaultKey?: string
-  prompts?: HistoryEntry[]
-  loginIds?: { email: string; prompts?: HistoryEntry[] }[]
+  History?: HistoryEntry[]
+  bookmarks?: BookmarkGroup[]
+  userInfo?: { name?: string; profession?: string; paymentStatus?: string }
+  plans?: { type?: string; licenseKey?: string; maxUsers?: number }[]
+  loginIds?: { email: string; licenseKey?: string; prompts?: HistoryEntry[] }[]
   [key: string]: unknown
 }
 
-export async function getUserDoc(userId: string): Promise<UserDoc | null> {
-  const snap = await getDoc(doc(database(), 'users', userId))
-  return snap.exists() ? (snap.data() as UserDoc) : null
+export async function getUserDoc(docId: string): Promise<UserDoc | null> {
+  if (!docId) return null
+  const doc = await getDocument(`users/${docId}`, await authToken())
+  return (doc?.data as UserDoc) ?? null
 }
 
-export async function findUserByEmail(email: string): Promise<UserDoc | null> {
-  const q = query(collection(database(), 'users'), where('email', '==', email))
-  const snap = await getDocs(q)
-  return snap.docs[0] ? (snap.docs[0].data() as UserDoc) : null
+export async function findUserByEmail(
+  email: string,
+): Promise<{ id: string; data: UserDoc } | null> {
+  const [match] = await queryByField('users', 'email', email, await authToken(), 1)
+  return match ? { id: match.id, data: match.data as UserDoc } : null
 }
 
-/** Append to the signed-in user's prompt history. */
+// ── History ───────────────────────────────────────────────────────────────
+
+export async function listHistory(docId: string): Promise<HistoryEntry[]> {
+  const doc = await getUserDoc(docId)
+  const history = Array.isArray(doc?.History) ? doc.History : []
+  // Newest first — v1 appended, so on disk the array is oldest-first.
+  return [...history].reverse()
+}
+
 export async function appendHistory(
-  userId: string,
+  docId: string,
   entry: HistoryEntry,
-): Promise<void> {
-  await updateDoc(doc(database(), 'users', userId), { prompts: arrayUnion(entry) })
+): Promise<HistoryEntry[]> {
+  const doc = await getUserDoc(docId)
+  const history = Array.isArray(doc?.History) ? doc.History : []
+  const next = [...history, entry]
+  await patchDocument(`users/${docId}`, { History: next }, await authToken())
+  return [...next].reverse()
+}
+
+export async function clearHistory(docId: string): Promise<void> {
+  await patchDocument(`users/${docId}`, { History: [] }, await authToken())
+}
+
+// ── Bookmarks ─────────────────────────────────────────────────────────────
+
+export async function listBookmarks(docId: string): Promise<BookmarkGroup[]> {
+  const doc = await getUserDoc(docId)
+  return Array.isArray(doc?.bookmarks) ? doc.bookmarks : []
 }
 
 /**
- * License seats keep their history on the matching `loginIds` entry rather
- * than the document root, so the array has to be read, patched and written
- * back whole — Firestore cannot arrayUnion into a nested element.
+ * Bookmarks are grouped by the category they came from, matching v1's
+ * `{ maintitle, data: [{ type, title, image }] }` layout.
  */
-export async function appendLicenseHistory(
-  userId: string,
-  email: string,
-  entry: HistoryEntry,
-): Promise<void> {
-  const ref = doc(database(), 'users', userId)
-  const snap = await getDoc(ref)
-  if (!snap.exists()) return
+export async function toggleBookmark(
+  docId: string,
+  maintitle: string,
+  item: CatalogItem,
+  type: 'filters' | 'templates',
+): Promise<BookmarkGroup[]> {
+  const groups = await listBookmarks(docId)
+  const idx = groups.findIndex((g) => g.maintitle === maintitle)
 
-  const data = snap.data() as UserDoc
-  const loginIds = [...(data.loginIds ?? [])]
-  const idx = loginIds.findIndex((l) => l.email === email)
-  if (idx === -1) return
+  let next: BookmarkGroup[]
+  if (idx === -1) {
+    next = [...groups, { maintitle, data: [{ ...item, type }] }]
+  } else {
+    const group = groups[idx]
+    const exists = group.data.some((d) => d.title === item.title)
+    const data = exists
+      ? group.data.filter((d) => d.title !== item.title)
+      : [...group.data, { ...item, type }]
 
-  loginIds[idx] = {
-    ...loginIds[idx],
-    prompts: [...(loginIds[idx].prompts ?? []), entry],
+    next = data.length
+      ? groups.map((g, i) => (i === idx ? { ...g, data } : g))
+      : groups.filter((_, i) => i !== idx)
   }
-  await updateDoc(ref, { loginIds })
+
+  await patchDocument(`users/${docId}`, { bookmarks: next }, await authToken())
+  return next
+}
+
+export async function setDefaultKey(docId: string, key: string): Promise<void> {
+  await patchDocument(`users/${docId}`, { defaultKey: key }, await authToken())
+}
+
+// ── Licenses ──────────────────────────────────────────────────────────────
+
+export async function readLicenseState(docId: string): Promise<LicenseState> {
+  const doc = await getUserDoc(docId)
+  return {
+    // v1 hid the "T1" starter plan from this screen.
+    plans: ((doc?.plans ?? []) as LicenseState['plans']).filter(
+      (p) => p?.type !== 'T1',
+    ),
+    seats: (doc?.loginIds ?? []) as LicenseState['seats'],
+  }
+}
+
+export async function addLicenseSeat(
+  docId: string,
+  email: string,
+  licenseKey: string,
+): Promise<LicenseState> {
+  const doc = await getUserDoc(docId)
+  if (!doc) throw new Error('User document not found')
+
+  const seats = doc.loginIds ?? []
+  const normalized = email.trim().toLowerCase()
+  if (seats.some((s) => s.email?.toLowerCase() === normalized)) {
+    throw new Error('That email already has a seat.')
+  }
+
+  const plan = (doc.plans ?? []).find((p) => p.licenseKey === licenseKey)
+  const used = seats.filter((s) => s.licenseKey === licenseKey).length
+  if (plan?.maxUsers && used >= plan.maxUsers) {
+    throw new Error(`That license is full (${plan.maxUsers} seats).`)
+  }
+
+  await patchDocument(
+    `users/${docId}`,
+    {
+      loginIds: [...seats, { email: normalized, licenseKey, plan: plan?.type ?? '' }],
+    },
+    await authToken(),
+  )
+  return readLicenseState(docId)
+}
+
+export async function removeLicenseSeat(
+  docId: string,
+  email: string,
+): Promise<LicenseState> {
+  const doc = await getUserDoc(docId)
+  if (!doc) throw new Error('User document not found')
+
+  await patchDocument(
+    `users/${docId}`,
+    {
+      loginIds: (doc.loginIds ?? []).filter(
+        (s) => s.email?.toLowerCase() !== email.trim().toLowerCase(),
+      ),
+    },
+    await authToken(),
+  )
+  return readLicenseState(docId)
 }

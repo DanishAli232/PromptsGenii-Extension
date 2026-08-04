@@ -21,6 +21,25 @@ export const FIREBASE_CONFIG = {
   measurementId: 'G-B0VNQS5NF9',
 } as const
 
+/**
+ * Google sign-in credential. Only one of the two is needed.
+ *
+ * A) Chrome Extension client — put it in the manifest's `oauth2` block; the
+ *    extension uses chrome.identity.getAuthToken. Chrome only, and the user
+ *    must be signed into the browser.
+ *
+ * B) Web application client — put its ID here; the extension uses
+ *    chrome.identity.launchWebAuthFlow. Also works in Edge and needs no
+ *    browser sign-in, but the client must list
+ *    https://<EXTENSION_ID>.chromiumapp.org/ as an authorized redirect URI.
+ *
+ * Firebase already auto-created a Web client for this project — its ID is in
+ * Firebase Console → Authentication → Sign-in method → Google → Web SDK
+ * configuration, or in Cloud Console → APIs & Services → Credentials.
+ */
+export const GOOGLE_WEB_CLIENT_ID =
+  '101189196820-s0615qo85b8av49956nobv1i9oqh99u6.apps.googleusercontent.com'
+
 /** Where the upgrade button sends people. */
 export const CHECKOUT_URL = 'https://buy.stripe.com/8wM02bcq58N463ebII'
 export const SITE_URL = 'https://promptsgenii.com'

@@ -11,6 +11,7 @@ import {
 import { Label, Textarea } from '@/components/ui/input'
 import { Segmented } from '@/components/ui/segmented'
 import { Switch } from '@/components/ui/switch'
+import { SignInSetup } from './SignInSetup'
 import { useSettings } from '@/lib/use-settings'
 import { setSettings } from '@/lib/storage'
 import {
@@ -71,6 +72,8 @@ export function Options() {
         />
         <p className="mt-2 text-xs text-fg-muted">Settings</p>
       </header>
+
+      <SignInSetup />
 
       <Card className="mb-4">
         <CardHeader>

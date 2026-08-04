@@ -7,6 +7,16 @@ import type {
   TemplateRecord,
 } from './api-types'
 import type { RemoteConfig } from './config'
+import type {
+  CatalogGroup,
+  CatalogItem,
+  LicenseState,
+  TemplateGroup,
+} from './catalog-types'
+import type { Account } from './session'
+import type { AuthSetup } from '../background/auth'
+import type { BookmarkGroup } from '../background/firestore'
+import type { HistoryEntry } from './api-types'
 
 /**
  * Typed request/response over chrome.runtime.sendMessage.
@@ -30,6 +40,46 @@ export interface RpcMap {
   'tags.list': { req: void; res: TagRecord[] }
   'magazines.list': { req: void; res: MagazineRecord[] }
   'templates.list': { req: void; res: TemplateRecord[] }
+
+  /** Firestore-backed grids for the sidebar. */
+  'catalog.filters': { req: void; res: CatalogGroup[] }
+  'catalog.templates': { req: void; res: TemplateGroup[] }
+
+  /** AI actions, executed with the user's own provider key. */
+  'ai.enhance': { req: { prompt: string }; res: { prompt: string } }
+  'ai.imageToPrompt': { req: { imageUrl: string }; res: { prompt: string } }
+
+  /** Auth + entitlements. Email/password is the primary flow, as in v1. */
+  'auth.state': { req: void; res: Account & { googleConfigured: boolean } }
+  'auth.setup': { req: void; res: AuthSetup }
+  'auth.signIn': { req: { email: string; password: string }; res: Account }
+  'auth.signUp': { req: { email: string; password: string }; res: Account }
+  'auth.signInWithGoogle': { req: void; res: Account }
+  'auth.resetPassword': { req: { email: string }; res: null }
+  'auth.signOut': { req: void; res: null }
+
+  /** Prompt history — the user document's `History` array. */
+  'history.list': { req: void; res: HistoryEntry[] }
+  'history.add': { req: { entry: HistoryEntry }; res: HistoryEntry[] }
+  'history.clear': { req: void; res: null }
+
+  /** Bookmarks — the user document's `bookmarks` array, grouped by category. */
+  'bookmarks.list': { req: void; res: BookmarkGroup[] }
+  'bookmarks.toggle': {
+    req: {
+      maintitle: string
+      item: CatalogItem
+      type: 'filters' | 'templates'
+    }
+    res: BookmarkGroup[]
+  }
+
+  'settings.setDefaultKey': { req: { key: string }; res: null }
+
+  /** License seats, for the admin screen. */
+  'license.state': { req: void; res: LicenseState }
+  'license.addSeat': { req: { email: string; licenseKey: string }; res: LicenseState }
+  'license.removeSeat': { req: { email: string }; res: LicenseState }
 
   'ui.openOptions': { req: void; res: null }
   'ui.openLibrary': { req: { license?: boolean } | void; res: null }

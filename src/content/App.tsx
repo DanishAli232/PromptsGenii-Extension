@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LauncherButton } from '@/components/LauncherButton'
 import { SidebarPanel } from '@/components/SidebarPanel'
+import { Sidebar } from '@/components/sidebar/Sidebar'
 import {
   getOpenState,
   getSettings,
@@ -9,6 +10,7 @@ import {
   setOpenState,
   setSettings,
 } from '@/lib/storage'
+import { asset, ASSETS } from '@/lib/assets'
 import {
   DEFAULT_SETTINGS,
   MAX_WIDTH,
@@ -17,13 +19,13 @@ import {
   type TabMessage,
 } from '@/lib/types'
 import { insertIntoPage, trackPageFocus } from './page-insert'
-import { asset, ASSETS } from '@/lib/assets'
 
 export function App({ host }: { host: HTMLElement }) {
   const [settings, setLocalSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [open, setOpen] = useState(false)
   const [ready, setReady] = useState(false)
   const [draftWidth, setDraftWidth] = useState<number | null>(null)
+  const [pendingImage, setPendingImage] = useState<string | undefined>()
 
   // ── Boot: hydrate from storage before painting anything ──────────────────
   useEffect(() => {
@@ -57,7 +59,7 @@ export function App({ host }: { host: HTMLElement }) {
     })
   }, [])
 
-  // ── Commands from the toolbar popup and the keyboard shortcut ────────────
+  // ── Commands from the toolbar popup, shortcut and context menus ──────────
   useEffect(() => {
     const listener = (msg: TabMessage, _s: unknown, respond: (r: unknown) => void) => {
       switch (msg.type) {
@@ -66,6 +68,10 @@ export function App({ host }: { host: HTMLElement }) {
           break
         case 'SET_SIDEBAR':
           toggle(msg.open)
+          break
+        case 'OPEN_TAB':
+          if (msg.imageUrl) setPendingImage(msg.imageUrl)
+          toggle(true)
           break
         case 'PING':
           break
@@ -109,10 +115,15 @@ export function App({ host }: { host: HTMLElement }) {
           setDraftWidth(null)
           void setSettings({ width: w })
         }}
-        onSideChange={(side) => void setSettings({ side })}
-        onClose={() => toggle(false)}
-        onInsert={(text) => insertIntoPage(lastFocused.current, text)}
-      />
+      >
+        <Sidebar
+          settings={{ ...settings, width }}
+          pendingImage={pendingImage}
+          onSideChange={(side) => void setSettings({ side })}
+          onToggleFab={() => void setSettings({ fabVisible: !settings.fabVisible })}
+          onInsert={(text) => insertIntoPage(lastFocused.current, text)}
+        />
+      </SidebarPanel>
 
       {settings.fabVisible && (
         <LauncherButton

@@ -1,0 +1,208 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Spinner } from '@/components/ui/spinner'
+import { BookmarkFlag } from './BookmarkFlag'
+import { cn } from '@/lib/utils'
+import type { CatalogItem, TemplateGroup } from '@/lib/catalog-types'
+
+interface TemplateGridProps {
+  groups: TemplateGroup[]
+  loading: boolean
+  error: string | null
+  search: string
+  selectedTemplate: string
+  bookmarks: string[]
+  onSelect: (item: CatalogItem, maintitle: string) => void
+  onToggleBookmark: (maintitle: string, item: CatalogItem) => void
+  onRetry: () => void
+}
+
+/**
+ * Template titles carry the whole prompt, Midjourney flags and all. v1 stripped
+ * the flags before inserting: item.title.replace(/--[\w\s,:;.-]+/g, "")
+ */
+export function stripFlags(title: string): string {
+  return title.replace(/--[\w\s,:;.-]+/g, '').replace(/,\s*$/, '').trim()
+}
+
+/**
+ * v1's Templates tab: main-category chips, a second row of sub-category chips,
+ * then a two-column masonry of full-width images at their natural height.
+ * Filters use a flat 4-column grid instead — the two tabs never shared a
+ * layout, which is what made them look wrong when built from one component.
+ */
+export function TemplateGrid({
+  groups,
+  loading,
+  error,
+  search,
+  selectedTemplate,
+  bookmarks,
+  onSelect,
+  onToggleBookmark,
+  onRetry,
+}: TemplateGridProps) {
+  const [mainIdx, setMainIdx] = useState(0)
+  const [subIdx, setSubIdx] = useState(0)
+
+  useEffect(() => {
+    setMainIdx(0)
+    setSubIdx(0)
+  }, [groups])
+
+  useEffect(() => setSubIdx(0), [mainIdx])
+
+  const query = search.trim().toLowerCase()
+
+  const searchResults = useMemo(() => {
+    if (!query) return null
+    return groups.flatMap((g) =>
+      g.subgroups.flatMap((sub) =>
+        sub.data
+          .filter((item) => item.title?.toLowerCase().includes(query))
+          .map((item) => ({ item, group: g.title })),
+      ),
+    )
+  }, [groups, query])
+
+  const card = (item: CatalogItem, key: string, maintitle: string) => {
+    const active = selectedTemplate === stripFlags(item.title)
+    return (
+      <div key={key} className="relative mb-1 break-inside-avoid">
+        <button
+          type="button"
+          onClick={() => onSelect(item, maintitle)}
+          title={item.title}
+          aria-pressed={active}
+          className={cn(
+            'block w-full cursor-pointer overflow-hidden rounded outline-none',
+            'focus-visible:ring-2 focus-visible:ring-ring',
+            active && 'ring-2 ring-magic',
+          )}
+        >
+          <img
+            src={item.image}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            className="w-full bg-[#383a40]"
+          />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onToggleBookmark(maintitle, item)}
+          aria-label={
+            bookmarks.includes(item.title)
+              ? `Remove bookmark`
+              : `Bookmark this template`
+          }
+          className="absolute top-1.5 right-1.5 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <BookmarkFlag active={bookmarks.includes(item.title)} />
+        </button>
+      </div>
+    )
+  }
+
+  if (loading) {
+    return (
+      <div className="flex h-40 items-center justify-center gap-2 text-fg-muted">
+        <Spinner size={18} />
+        <span className="text-[11px]">Loading…</span>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="flex h-40 flex-col items-center justify-center gap-2 px-6 text-center">
+        <p className="text-[11px] text-fg-muted">{error}</p>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="cursor-pointer rounded bg-tabs2 px-3 py-1 text-[12px] font-medium text-fg transition-colors hover:bg-[rgb(56,58,102)]"
+        >
+          Try again
+        </button>
+      </div>
+    )
+  }
+
+  if (searchResults) {
+    return searchResults.length === 0 ? (
+      <p className="px-4 py-10 text-center text-[11px] text-fg-muted">
+        Nothing matches “{search}”.
+      </p>
+    ) : (
+      <div className="columns-2 gap-1">
+        {searchResults.map(({ item, group }, i) =>
+          card(item, `${group}:${i}`, group),
+        )}
+      </div>
+    )
+  }
+
+  if (groups.length === 0) {
+    return (
+      <p className="px-4 py-10 text-center text-[11px] text-fg-muted">
+        No templates available yet.
+      </p>
+    )
+  }
+
+  const main = groups[Math.min(mainIdx, groups.length - 1)]
+  const sub = main.subgroups[Math.min(subIdx, main.subgroups.length - 1)]
+
+  return (
+    <>
+      {/* Main categories — tabs2 pills, active rgb(56,58,102) */}
+      <div className="mb-1.5 flex flex-wrap gap-1">
+        {groups.map((group, idx) => (
+          <button
+            key={group.title}
+            type="button"
+            aria-pressed={idx === mainIdx}
+            onClick={() => setMainIdx(idx)}
+            className={cn(
+              'cursor-pointer rounded px-2 py-1 text-[12px] font-medium transition-colors',
+              'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              idx === mainIdx
+                ? 'bg-[rgb(56,58,102)] text-fg'
+                : 'bg-tabs2 text-fg-subtle hover:bg-[rgb(56,58,102)]',
+            )}
+          >
+            {group.title}
+          </button>
+        ))}
+      </div>
+
+      {/* Sub-categories — text only, #BFBFBF, active #565cd5 */}
+      <div className="mb-2 flex flex-wrap gap-x-1 gap-y-0.5">
+        {main.subgroups.map((s, idx) => (
+          <button
+            key={s.subtitle}
+            type="button"
+            aria-pressed={idx === subIdx}
+            onClick={() => setSubIdx(idx)}
+            className={cn(
+              'flex h-[23px] cursor-pointer items-center justify-center rounded px-2 py-1',
+              'text-[10px] font-medium tracking-[1px] transition-colors',
+              'outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              idx === subIdx
+                ? 'text-[#565cd5]'
+                : 'text-[#BFBFBF] hover:text-[#565cd5]',
+            )}
+          >
+            {s.subtitle}
+          </button>
+        ))}
+      </div>
+
+      <div className="columns-2 gap-1">
+        {sub.data.map((item, i) =>
+          card(item, `${main.title}:${sub.subtitle}:${i}`, main.title),
+        )}
+      </div>
+    </>
+  )
+}

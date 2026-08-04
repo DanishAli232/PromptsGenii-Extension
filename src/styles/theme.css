@@ -31,6 +31,7 @@
   --color-textarea: var(--pg-textarea);
   --color-texttabs: var(--pg-texttabs);
   --color-magic: var(--pg-magic);
+  --color-magic-bright: var(--pg-magic-bright);
   --color-textcolor: var(--pg-textcolor);
 
   /* Semantic aliases for components written after the port. */
@@ -97,6 +98,8 @@
   --pg-textarea: #1b1c27;
   --pg-texttabs: #272936;
   --pg-magic: #7856d9;
+  /* The lighter violet v1 used for active tabs on the library page. */
+  --pg-magic-bright: #9556ff;
   --pg-textcolor: #797979;
 
   --pg-fg: #ffffff;
