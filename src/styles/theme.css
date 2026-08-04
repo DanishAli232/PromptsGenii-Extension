@@ -1,0 +1,115 @@
+@import 'tailwindcss';
+
+/*
+ * Every .ts/.tsx/.html file under src/ is a template source.
+ * Declared explicitly so the class scan does not depend on Vite's cwd,
+ * which differs between the two build configs.
+ */
+@source '../**/*.{ts,tsx,html}';
+
+/*
+ * ── Palette ───────────────────────────────────────────────────────────────
+ *
+ * The colour NAMES are inherited verbatim from the v1 extension's
+ * tailwind.config.cjs (primary / search / tabs1 / tabs2 / textarea /
+ * texttabs / magic / textcolor). Roughly 30k lines of v1 markup are written
+ * against them, so keeping the names makes the port mechanical: strip the
+ * old `tw-` prefix and the classes still mean the same thing.
+ *
+ * Note this is NOT the shadcn convention — here `primary` is the near-black
+ * app background and `magic` is the violet accent. New components follow
+ * suit rather than fighting it.
+ *
+ * `inline` keeps the utilities pointing at the raw custom properties, so the
+ * values below can live on :host and still resolve inside a shadow root.
+ */
+@theme inline {
+  --color-primary: var(--pg-primary);
+  --color-search: var(--pg-search);
+  --color-tabs1: var(--pg-tabs1);
+  --color-tabs2: var(--pg-tabs2);
+  --color-textarea: var(--pg-textarea);
+  --color-texttabs: var(--pg-texttabs);
+  --color-magic: var(--pg-magic);
+  --color-textcolor: var(--pg-textcolor);
+
+  /* Semantic aliases for components written after the port. */
+  --color-fg: var(--pg-fg);
+  --color-fg-muted: var(--pg-textcolor);
+  --color-fg-subtle: var(--pg-fg-subtle);
+  --color-line: var(--pg-border);
+  --color-ring: var(--pg-magic);
+  --color-danger: var(--pg-danger);
+  --color-success: var(--pg-success);
+  --color-warning: var(--pg-warning);
+
+  --font-sans: var(--pg-font-sans);
+
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+
+  --animate-pg-in: pg-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-pg-fade: pg-fade 160ms ease-out;
+  --animate-pg-spin: pg-spin 700ms linear infinite;
+}
+
+@keyframes pg-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pg-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pg-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * ── Tokens ────────────────────────────────────────────────────────────────
+ *
+ * The product is dark-only, exactly as v1 was. The values sit on custom
+ * properties rather than being baked into the utilities so a light theme can
+ * be added later by overriding this one block — no component changes.
+ */
+:host,
+:root {
+  --pg-primary: #0f1014;
+  --pg-search: #1b1c27;
+  --pg-tabs1: #1f2026;
+  --pg-tabs2: #24252d;
+  --pg-textarea: #1b1c27;
+  --pg-texttabs: #272936;
+  --pg-magic: #7856d9;
+  --pg-textcolor: #797979;
+
+  --pg-fg: #ffffff;
+  --pg-fg-subtle: #b4b4b8;
+  --pg-border: rgba(78, 80, 88, 0.48);
+  --pg-danger: #ef4444;
+  --pg-success: #22c55e;
+  --pg-warning: #f59e0b;
+
+  /* The gradient lifted from the brand mark. */
+  --pg-gradient: linear-gradient(135deg, #a855f7 0%, #7856d9 100%);
+
+  --pg-font-sans:
+    Poppins, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+}

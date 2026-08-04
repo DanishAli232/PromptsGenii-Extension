@@ -1,0 +1,47 @@
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// __dirname does not exist in an ESM config file.
+const __dirname = dirname(fileURLToPath(import.meta.url))
+
+/**
+ * Build #1 — everything that is allowed to be an ES module:
+ *   - popup  (extension toolbar UI)
+ *   - options (settings page)
+ *   - newtab (prompt library, chrome_url_overrides)
+ *   - background service worker  ("type": "module" in the manifest)
+ *
+ * The content script is NOT built here: content scripts are classic scripts,
+ * they cannot be ES modules, so they get their own IIFE build.
+ * See vite.content.config.ts
+ */
+export default defineConfig({
+  root: resolve(__dirname, 'src'),
+  publicDir: resolve(__dirname, 'public'),
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: { '@': resolve(__dirname, 'src') },
+  },
+  build: {
+    outDir: resolve(__dirname, 'dist'),
+    emptyOutDir: true,
+    sourcemap: false,
+    target: 'chrome114',
+    rollupOptions: {
+      input: {
+        popup: resolve(__dirname, 'src/popup/index.html'),
+        options: resolve(__dirname, 'src/options/index.html'),
+        newtab: resolve(__dirname, 'src/newtab/index.html'),
+        background: resolve(__dirname, 'src/background/index.ts'),
+      },
+      output: {
+        entryFileNames: '[name].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash][extname]',
+      },
+    },
+  },
+})

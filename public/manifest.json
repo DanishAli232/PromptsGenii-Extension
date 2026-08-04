@@ -1,0 +1,74 @@
+{
+  "manifest_version": 3,
+  "name": "PromptsGenii - AI Image Prompt Generator",
+  "description": "Craft your prompt with Visuals, AI Models, and community-generated, publicly available prompts",
+  "version": "2.0.0",
+  "minimum_chrome_version": "114",
+  "permissions": ["storage", "tabs", "contextMenus", "activeTab", "identity"],
+  "host_permissions": [
+    "https://api.promptsgenii.com/*",
+    "https://prompts-server.vercel.app/*",
+    "https://promptsgenii.vercel.app/*",
+    "https://happy-desert-05bc1b90f.5.azurestaticapps.net/*",
+    "https://*.googleapis.com/*",
+    "https://api.openai.com/*",
+    "https://openrouter.ai/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "PromptsGenii",
+    "default_popup": "popup/index.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "options_ui": {
+    "page": "options/index.html",
+    "open_in_tab": true
+  },
+  "chrome_url_overrides": {
+    "newtab": "newtab/index.html"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "exclude_matches": [
+        "*://chrome.google.com/webstore/*",
+        "*://chromewebstore.google.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["fonts/*", "icons/*", "brand/*"],
+      "matches": ["<all_urls>"],
+      "use_dynamic_url": false
+    }
+  ],
+  "commands": {
+    "toggle-sidebar": {
+      "suggested_key": {
+        "default": "Alt+Shift+S",
+        "mac": "Alt+Shift+S"
+      },
+      "description": "Toggle the PromptsGenii sidebar"
+    }
+  }
+}

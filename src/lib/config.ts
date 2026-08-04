@@ -1,0 +1,43 @@
+/**
+ * Backend configuration, carried over from v1's background.js.
+ *
+ * v1 hard-coded `let url = "https://prompts-server.vercel.app/"` with a
+ * trailing slash and then built `${url}/os/getConfiguration`, producing a
+ * double slash on every call. Normalised here.
+ */
+export const CONFIG_API = 'https://prompts-server.vercel.app'
+
+/** Static header v1 sent as `X-Extension-Auth`. Not a secret — it never was. */
+export const EXTENSION_AUTH = 'hello'
+
+export const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAYRHbWC-rdL3kp4zoFdaq7yVtbjihx4uo',
+  authDomain: 'promptcreator360.firebaseapp.com',
+  databaseURL: 'https://promptcreator360-default-rtdb.firebaseio.com',
+  projectId: 'promptcreator360',
+  storageBucket: 'promptcreator360.appspot.com',
+  messagingSenderId: '101189196820',
+  appId: '1:101189196820:web:e2e2f7245b8f19b8fcdb01',
+  measurementId: 'G-B0VNQS5NF9',
+} as const
+
+/** Where the upgrade button sends people. */
+export const CHECKOUT_URL = 'https://buy.stripe.com/8wM02bcq58N463ebII'
+export const SITE_URL = 'https://promptsgenii.com'
+export const SUPPORT_URL = 'https://promptsgenii.com/contact-us'
+
+export const PROVIDER_KEY_URLS = {
+  OpenAI: 'https://platform.openai.com/api-keys',
+  GeminiAI: 'https://aistudio.google.com/app/apikey',
+  openRouter: 'https://openrouter.ai/keys',
+} as const
+
+/**
+ * `/os/getConfiguration` returns the live service map. Everything on the
+ * `/api/*` routes hangs off the `serverUrl` it hands back, so it has to be
+ * resolved before those calls can be made.
+ */
+export interface RemoteConfig {
+  serverUrl: string
+  [key: string]: unknown
+}

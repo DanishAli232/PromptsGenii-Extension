@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Dev host page — PromptsGenii</title>
+    <style>
+      /* Deliberately hostile page CSS: if any of this leaks through the shadow
+         boundary, the extension UI will look obviously wrong. */
+      * {
+        box-sizing: content-box;
+      }
+      body {
+        margin: 0;
+        font-family: Georgia, serif !important;
+        font-size: 19px;
+        line-height: 2.1;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #b91c1c;
+        background: #fef9c3;
+      }
+      div {
+        border: 2px dashed #b91c1c;
+      }
+      button {
+        background: #b91c1c !important;
+        color: #fff !important;
+        border-radius: 0 !important;
+        font-size: 22px !important;
+        padding: 20px !important;
+      }
+      main {
+        max-width: 46rem;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 12rem;
+      }
+      textarea {
+        width: 100%;
+        min-height: 8rem;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Dev host page</h1>
+      <p>
+        This page fights the extension on purpose — serif font, uppercase text, red
+        colour, dashed borders on every div, and <code>!important</code> button styles.
+      </p>
+      <p>
+        The launcher sits in the bottom-right corner. Click it, or press
+        <strong>Alt + Shift + S</strong>. Focus the box below first, then use
+        <em>Insert</em> in the panel to write a prompt into it.
+      </p>
+      <textarea placeholder="Focus me, then insert a prompt…"></textarea>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

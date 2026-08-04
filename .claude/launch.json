@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "promptsgenii-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev:ui", "--", "--port", "5273", "--strictPort"],
+      "port": 5273
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+@import './fonts.css';
+@import './theme.css';
+
+/* Shared by the popup, options and new tab pages — all ordinary documents,
+   so here the tokens land on :root and @font-face works normally. */
+html {
+  color-scheme: dark;
+  background: var(--pg-primary);
+}
+
+body {
+  margin: 0;
+  background: var(--pg-primary);
+  color: var(--pg-fg);
+  font-family: var(--pg-font-sans);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.pg-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pg-border) transparent;
+}
+
+.pg-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.pg-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pg-scroll::-webkit-scrollbar-thumb {
+  background: var(--pg-border);
+  border-radius: 999px;
+}
+
+.pg-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 86, 217, 0.6);
+}

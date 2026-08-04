@@ -1,0 +1,42 @@
+/*
+ * Poppins for the extension's own documents (popup, options, new tab).
+ *
+ * The content script CANNOT use this: @font-face declared inside a shadow
+ * root is ignored by Chrome — font faces resolve against the document, not
+ * the shadow tree. The content script registers the same four faces through
+ * the CSS Font Loading API instead. See src/content/fonts.ts
+ *
+ * Absolute `/fonts/...` paths are left untouched by Vite (public/ convention)
+ * and resolve to chrome-extension://<id>/fonts/... at runtime.
+ */
+@font-face {
+  font-family: 'Poppins';
+  src: url('/fonts/Poppins-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  src: url('/fonts/Poppins-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  src: url('/fonts/Poppins-SemiBold.woff2') format('woff2');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Poppins';
+  src: url('/fonts/Poppins-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}

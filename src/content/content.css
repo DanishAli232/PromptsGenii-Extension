@@ -1,0 +1,72 @@
+@import '../styles/theme.css';
+
+/*
+ * Host hardening.
+ *
+ * `all: initial` cuts every inherited property coming from the page — font,
+ * colour, letter-spacing, text-transform, visibility, opacity, the lot — so a
+ * site with aggressive global CSS cannot bleed into our UI. Custom properties
+ * are exempt from `all`, so the design tokens above survive.
+ *
+ * v1 tried to solve this with Tailwind's `important: "#promptsgenii"` option,
+ * which only wins specificity fights it knows about and still inherits fonts
+ * and colours from the page. The shadow boundary makes it unconditional.
+ *
+ * The layout-critical properties (position / z-index / size) are set as
+ * !important inline styles from JS instead, because a page rule like
+ * `div { position: static !important }` would otherwise beat this block.
+ */
+:host {
+  all: initial;
+
+  direction: ltr;
+  color-scheme: dark;
+  font-family: var(--pg-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  color: var(--pg-fg);
+}
+
+/* The 0×0 anchor. Everything visible inside is position: fixed. */
+#pg-root {
+  pointer-events: none;
+}
+
+#pg-root > * {
+  pointer-events: auto;
+}
+
+/* Keep our own scroll containers looking like ours, not like the page's. */
+.pg-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--pg-border) transparent;
+}
+
+.pg-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.pg-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pg-scroll::-webkit-scrollbar-thumb {
+  background: var(--pg-border);
+  border-radius: 999px;
+}
+
+.pg-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(120, 86, 217, 0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
