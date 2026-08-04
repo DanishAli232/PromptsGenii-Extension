@@ -39,6 +39,8 @@ export type TabMessage =
       generate?: boolean
       /** Open straight into the upload panel. */
       upload?: boolean
+      /** Open the ask-about-an-image panel. */
+      custom?: boolean
     }
   | { type: 'PING' }
 

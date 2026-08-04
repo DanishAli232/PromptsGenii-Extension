@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Star } from 'lucide-react'
+import { BookmarkFlag } from './BookmarkFlag'
 import { cn } from '@/lib/utils'
 import type { CatalogItem } from '@/lib/catalog-types'
 
@@ -67,15 +67,7 @@ export function CatalogCard({
         title={bookmarked ? 'Remove bookmark' : 'Bookmark'}
         className="absolute top-[3px] right-[3px] z-20 grid size-5 cursor-pointer place-items-center rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {/* v1 used amber when bookmarked and pink otherwise. */}
-        <Star
-          size={14}
-          className={cn(
-            bookmarked
-              ? 'fill-[#FFC107] text-[#FFC107]'
-              : 'fill-[#e91e63e0] text-[#e91e63e0]',
-          )}
-        />
+        <BookmarkFlag active={bookmarked} size={18} />
       </button>
 
       {selected && (

@@ -17,6 +17,10 @@ const ENHANCE_SYSTEM =
   'concrete subject, composition, lighting, medium and style. Keep any ' +
   '--flags exactly as given. No preamble, no quotes, no explanation.'
 
+const ANSWER_SYSTEM =
+  'Answer the question about the supplied image directly and concretely. ' +
+  'No preamble.'
+
 const DESCRIBE_SYSTEM =
   'Write a single image-generation prompt that would recreate the supplied ' +
   'image. Describe subject, composition, lighting, colour and medium. ' +
@@ -116,6 +120,10 @@ async function resolveProvider(): Promise<{
 async function fetchImageAsBase64(
   url: string,
 ): Promise<{ mimeType: string; data: string }> {
+  // An uploaded file arrives as a data: URL and needs no network round-trip.
+  const inline = /^data:([^;,]+)[^,]*,(.*)$/s.exec(url)
+  if (inline) return { mimeType: inline[1], data: inline[2] }
+
   const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) })
   if (!res.ok) throw new AiError(`Could not load that image (${res.status}).`)
 
@@ -161,16 +169,23 @@ export async function enhancePrompt(prompt: string): Promise<string> {
   }
 }
 
-export async function imageToPrompt(imageUrl: string): Promise<string> {
+export async function imageToPrompt(
+  imageUrl: string,
+  question?: string,
+): Promise<string> {
   const { id, key, model } = await resolveProvider()
+  // A custom question turns this into a general "ask about this image" call,
+  // which is what v1's CustomAIBox did.
+  const system = question?.trim() ? ANSWER_SYSTEM : DESCRIBE_SYSTEM
+  const ask = question?.trim() || 'Write a prompt that would generate this image.'
 
   if (id === 'GeminiAI') {
     const { mimeType, data } = await fetchImageAsBase64(imageUrl)
     return gemini(
       key,
       model,
-      [{ text: DESCRIBE_SYSTEM }, { inlineData: { mimeType, data } }],
-      DESCRIBE_SYSTEM,
+      [{ text: ask }, { inlineData: { mimeType, data } }],
+      system,
     )
   }
 
@@ -182,11 +197,11 @@ export async function imageToPrompt(imageUrl: string): Promise<string> {
   const dataUrl = `data:${mimeType};base64,${data}`
 
   const messages: Message[] = [
-    { role: 'system', content: DESCRIBE_SYSTEM },
+    { role: 'system', content: system },
     {
       role: 'user',
       content: [
-        { type: 'text', text: 'Write a prompt that would generate this image.' },
+        { type: 'text', text: ask },
         { type: 'image_url', image_url: { url: dataUrl } },
       ],
     },

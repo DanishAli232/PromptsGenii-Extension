@@ -180,18 +180,21 @@ export function PromptComposer({
 
   return (
     <div className="bg-primary px-2 pt-2 pb-2">
-      <div className="relative flex w-[96%] flex-col rounded-[10px] border border-white/[0.06] bg-textarea">
+      <div className="relative flex w-full flex-col rounded-[10px] border border-white/[0.06] bg-textarea">
         <textarea
           value={prompt}
           onChange={(e) => onPromptChange(e.target.value)}
+          placeholder="/prompt"
           aria-label="Prompt"
           className="pg-scroll h-[70px] max-h-[70px] w-full resize-none rounded-[14px] border-0 bg-transparent p-[5px] text-[11px] leading-[15px] tracking-[1px] text-[rgb(151,143,143)] outline-none placeholder:text-[rgb(109,111,120)]"
         />
 
         <div className="relative mb-1.5 flex flex-row items-center gap-[5px]">
           {/* v1: 83% wide texttabs pill, 7px from the left edge */}
-          <div className="ml-[7px] flex w-[83%] flex-row items-center rounded-[6px] border border-white/[0.06] bg-texttabs py-1 pr-[5px] pl-[9px]">
-            <div className="flex flex-row items-center gap-[9px]">
+          {/* min-w-0 + overflow lets the row shrink on a narrow panel rather
+              than pushing the Magic button off the edge. */}
+          <div className="pg-scroll ml-[7px] flex min-w-0 flex-1 flex-row items-center overflow-x-auto rounded-[6px] border border-white/[0.06] bg-texttabs py-1 pr-[5px] pl-[9px]">
+            <div className="flex shrink-0 flex-row items-center gap-[9px]">
               <ParamPopover
                 icon={imageSvg}
                 label="Image"
@@ -202,7 +205,7 @@ export function PromptComposer({
               />
               <ParamPopover
                 icon={negativeSvg}
-                label="Negative"
+                label="Negative Text"
                 placeholder="Negative Text (--no)"
                 value={negative}
                 active={Boolean(negative)}

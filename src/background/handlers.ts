@@ -91,8 +91,8 @@ export const handlers: Handlers = {
   'catalog.templates': () => listTemplateGroups(),
 
   'ai.enhance': async ({ prompt }) => ({ prompt: await enhancePrompt(prompt) }),
-  'ai.imageToPrompt': async ({ imageUrl }) => ({
-    prompt: await imageToPrompt(imageUrl),
+  'ai.imageToPrompt': async ({ imageUrl, question }) => ({
+    prompt: await imageToPrompt(imageUrl, question),
   }),
 
   'auth.state': async () => ({

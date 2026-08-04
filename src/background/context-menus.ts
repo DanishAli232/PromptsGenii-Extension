@@ -47,7 +47,7 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   const tabId = tab?.id
   if (tabId === undefined) return
 
-  const open = (extra: { generate?: boolean; upload?: boolean }) =>
+  const open = (extra: { generate?: boolean; upload?: boolean; custom?: boolean }) =>
     chrome.tabs
       .sendMessage(tabId, {
         type: 'OPEN_TAB',
@@ -64,10 +64,10 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
       await open({ generate: true })
       break
     case CUSTOM:
-      await open({})
+      await open({ custom: true })
       break
     case UPLOAD:
-      await open({ upload: true })
+      await open({ upload: true, custom: true })
       break
   }
 })

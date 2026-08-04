@@ -131,6 +131,13 @@ export function installChromeShim() {
 
   Object.defineProperty(window, 'chrome', { value: shim, configurable: true })
 
+  // Lets the harness replay a background -> content-script message, e.g. the
+  // context-menu entries.
+  Object.defineProperty(window, '__pgFire', {
+    value: (msg: unknown) => messageListeners.forEach((l) => l(msg, {}, () => {})),
+    configurable: true,
+  })
+
   // Stand-in for the Alt+Shift+S command, which the browser can't route here.
   window.addEventListener('keydown', (e) => {
     if (e.altKey && e.shiftKey && e.code === 'KeyS') {

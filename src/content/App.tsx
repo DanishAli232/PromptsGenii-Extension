@@ -25,7 +25,9 @@ export function App({ host }: { host: HTMLElement }) {
   const [open, setOpen] = useState(false)
   const [ready, setReady] = useState(false)
   const [draftWidth, setDraftWidth] = useState<number | null>(null)
-  const [pendingImage, setPendingImage] = useState<string | undefined>()
+  const [customBox, setCustomBox] = useState<
+    { image?: string; autoRun: boolean } | undefined
+  >()
 
   // ── Boot: hydrate from storage before painting anything ──────────────────
   useEffect(() => {
@@ -70,7 +72,16 @@ export function App({ host }: { host: HTMLElement }) {
           toggle(msg.open)
           break
         case 'OPEN_TAB':
-          if (msg.imageUrl) setPendingImage(msg.imageUrl)
+          if (msg.custom || msg.upload) {
+            // "Custom" / "Upload an image" open the ask-about-an-image panel.
+            setCustomBox({
+              image: msg.upload ? undefined : msg.imageUrl,
+              autoRun: false,
+            })
+          } else if (msg.imageUrl) {
+            // "Get prompt from image" describes it straight away.
+            setCustomBox({ image: msg.imageUrl, autoRun: Boolean(msg.generate) })
+          }
           toggle(true)
           break
         case 'PING':
@@ -96,13 +107,29 @@ export function App({ host }: { host: HTMLElement }) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [open, toggle])
 
+  // ── Keep the panel inside the viewport ──────────────────────────────────
+  // A width saved on a wide monitor must not spill off a narrow one, which is
+  // what made the panel look broken on smaller screens.
+  const [viewport, setViewport] = useState(() => window.innerWidth)
+  useEffect(() => {
+    const onResize = () => setViewport(window.innerWidth)
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
   // ── Remember what the user was typing in, for the Insert action ──────────
   const lastFocused = useRef<HTMLElement | null>(null)
   useEffect(() => trackPageFocus(host, lastFocused), [host])
 
   if (!ready) return null
 
-  const width = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, draftWidth ?? settings.width))
+  // Leave a sliver of page visible so the panel never covers the whole tab.
+  const roomy = Math.max(280, viewport - 40)
+  const width = Math.min(
+    MAX_WIDTH,
+    roomy,
+    Math.max(Math.min(MIN_WIDTH, roomy), draftWidth ?? settings.width),
+  )
 
   return (
     <>
@@ -118,10 +145,11 @@ export function App({ host }: { host: HTMLElement }) {
       >
         <Sidebar
           settings={{ ...settings, width }}
-          pendingImage={pendingImage}
           onSideChange={(side) => void setSettings({ side })}
           onToggleFab={() => void setSettings({ fabVisible: !settings.fabVisible })}
           onInsert={(text) => insertIntoPage(lastFocused.current, text)}
+          customBox={customBox}
+          onCloseCustomBox={() => setCustomBox(undefined)}
         />
       </SidebarPanel>
 

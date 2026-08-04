@@ -8,6 +8,7 @@ import { HistoryTab } from './HistoryTab'
 import { ParamsTab } from './ParamsTab'
 import { ApiKeysScreen } from './ApiKeysScreen'
 import { AuthScreen } from './AuthScreen'
+import { CustomAIBox } from './CustomAIBox'
 import { PromptComposer } from './PromptComposer'
 import { Spinner } from '@/components/ui/spinner'
 import { rpc, RpcError } from '@/lib/rpc'
@@ -31,8 +32,9 @@ interface SidebarProps {
   onSideChange: (side: Side) => void
   onToggleFab: () => void
   onInsert: (text: string) => boolean
-  /** Set when the context menu opened the panel on a specific image. */
-  pendingImage?: string
+  /** Set when the context menu asked for the ask-about-an-image panel. */
+  customBox?: { image?: string; autoRun: boolean }
+  onCloseCustomBox: () => void
 }
 
 export function Sidebar({
@@ -40,7 +42,8 @@ export function Sidebar({
   onSideChange,
   onToggleFab,
   onInsert,
-  pendingImage,
+  customBox,
+  onCloseCustomBox,
 }: SidebarProps) {
   const [screen, setScreen] = useState<Screen>('main')
   const [tab, setTab] = useState<SidebarTab>('filters')
@@ -119,12 +122,15 @@ export function Sidebar({
       .catch(() => setBookmarkGroups([]))
   }, [account.session])
 
+  // Refetched whenever the History tab is opened, not just once on sign-in —
+  // the Custom box and other surfaces write entries too, so a cached list
+  // goes stale.
   useEffect(() => {
-    if (!account.session) return
+    if (!account.session || tab !== 'history') return
     void rpc('history.list')
       .then(setHistory)
       .catch(() => setHistory([]))
-  }, [account.session])
+  }, [account.session, tab])
 
   useEffect(() => {
     void (async () => {
@@ -132,20 +138,6 @@ export function Sidebar({
       setHasKey(Boolean(await getProviderKey(provider)))
     })()
   }, [screen])
-
-  // An image from the context menu becomes an --iw reference, and — when a
-  // provider key is set up — is described into a starting prompt.
-  useEffect(() => {
-    if (!pendingImage) return
-    dispatch({ type: 'addImage', url: pendingImage })
-    if (!hasKey) return
-    setEnhancing(true)
-    setAiError(null)
-    void rpc('ai.imageToPrompt', { imageUrl: pendingImage })
-      .then(({ prompt: described }) => setManualPrompt(described))
-      .catch((err) => setAiError(err instanceof Error ? err.message : 'Failed.'))
-      .finally(() => setEnhancing(false))
-  }, [pendingImage, hasKey])
 
   // ── Derived ──────────────────────────────────────────────────────────────
   const composed = useMemo(() => buildPrompt(values), [values])
@@ -445,6 +437,15 @@ export function Sidebar({
             ×
           </button>
         </div>
+      )}
+
+      {customBox && (
+        <CustomAIBox
+          initialImage={customBox.image}
+          autoRun={customBox.autoRun}
+          onClose={onCloseCustomBox}
+          onUsePrompt={(text) => setManualPrompt(text)}
+        />
       )}
 
       <PromptComposer

@@ -159,7 +159,7 @@ export function TemplateGrid({
   return (
     <>
       {/* Main categories — tabs2 pills, active rgb(56,58,102) */}
-      <div className="mb-1.5 flex flex-wrap gap-1">
+      <div className="pg-scroll mb-1.5 flex max-h-[74px] flex-wrap gap-1 overflow-y-auto">
         {groups.map((group, idx) => (
           <button
             key={group.title}
@@ -180,7 +180,7 @@ export function TemplateGrid({
       </div>
 
       {/* Sub-categories — text only, #BFBFBF, active #565cd5 */}
-      <div className="mb-2 flex flex-wrap gap-x-1 gap-y-0.5">
+      <div className="pg-scroll mb-2 flex max-h-[52px] flex-wrap gap-x-1 gap-y-0.5 overflow-y-auto">
         {main.subgroups.map((s, idx) => (
           <button
             key={s.subtitle}

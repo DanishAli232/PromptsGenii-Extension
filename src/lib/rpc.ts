@@ -45,7 +45,10 @@ export interface RpcMap {
 
   /** AI actions, executed with the user's own provider key. */
   'ai.enhance': { req: { prompt: string }; res: { prompt: string } }
-  'ai.imageToPrompt': { req: { imageUrl: string }; res: { prompt: string } }
+  'ai.imageToPrompt': {
+    req: { imageUrl: string; question?: string }
+    res: { prompt: string }
+  }
 
   /** Auth + entitlements. Email/password is the primary flow, as in v1. */
   'auth.state': { req: void; res: Account & { googleConfigured: boolean } }

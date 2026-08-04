@@ -119,7 +119,7 @@ export function CatalogGrid({
   return (
     <>
       {/* Category chips — v1's tw-bg-tabs2 pills, active rgb(56,58,102) */}
-      <div className="mb-1.5 flex flex-wrap gap-1">
+      <div className="pg-scroll mb-1.5 flex max-h-[74px] flex-wrap gap-1 overflow-y-auto">
         {groups.map((group, idx) => (
           <button
             key={group.title}
