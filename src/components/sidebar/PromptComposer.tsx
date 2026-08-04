@@ -25,7 +25,8 @@ interface PromptComposerProps {
   onAddImage: (url: string) => void
   onEnhance: () => void
   onReset: () => void
-  onInsert: () => void
+  /** Copying counts as using the prompt, so it is recorded in history. */
+  onCopy: () => void
 }
 
 /**
@@ -155,7 +156,7 @@ export function PromptComposer({
   onAddImage,
   onEnhance,
   onReset,
-  onInsert,
+  onCopy,
 }: PromptComposerProps) {
   const [copied, setCopied] = useState(false)
 
@@ -173,6 +174,7 @@ export function PromptComposer({
       ta.remove()
     }
     setCopied(true)
+    onCopy()
     window.setTimeout(() => setCopied(false), 1400)
   }
 
@@ -269,15 +271,6 @@ export function PromptComposer({
         </div>
       </div>
 
-      {/* Not in v1 — v1 had no way to push the prompt into the page at all. */}
-      <button
-        type="button"
-        onClick={onInsert}
-        disabled={!prompt}
-        className="mt-1.5 ml-[7px] cursor-pointer text-[11px] text-textcolor transition-colors hover:text-magic disabled:pointer-events-none disabled:opacity-40 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        Insert into page
-      </button>
     </div>
   )
 }

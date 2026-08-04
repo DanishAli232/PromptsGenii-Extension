@@ -9,7 +9,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 
 /**
  * Build #1 — everything that is allowed to be an ES module:
- *   - popup  (extension toolbar UI)
+ *   (the toolbar popup is gone: clicking the icon toggles the sidebar,
+ *    so there is no popup page to build)
  *   - options (settings page)
  *   - newtab (prompt library, chrome_url_overrides)
  *   - background service worker  ("type": "module" in the manifest)
@@ -47,7 +48,6 @@ export default defineConfig({
     target: 'chrome114',
     rollupOptions: {
       input: {
-        popup: resolve(__dirname, 'src/popup/index.html'),
         options: resolve(__dirname, 'src/options/index.html'),
         newtab: resolve(__dirname, 'src/newtab/index.html'),
         background: resolve(__dirname, 'src/background/index.ts'),

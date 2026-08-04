@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Spinner } from '@/components/ui/spinner'
+import { Skeleton } from '@/components/ui/skeleton'
 import { BookmarkFlag } from './BookmarkFlag'
 import { cn } from '@/lib/utils'
 import type { CatalogItem, TemplateGroup } from '@/lib/catalog-types'
@@ -109,10 +109,27 @@ export function TemplateGrid({
 
   if (loading) {
     return (
-      <div className="flex h-40 items-center justify-center gap-2 text-fg-muted">
-        <Spinner size={18} />
-        <span className="text-[11px]">Loading…</span>
-      </div>
+      <>
+        <div className="mb-1.5 flex shrink-0 flex-wrap gap-1">
+          {[74, 46, 58, 52, 96, 54].map((w, i) => (
+            <Skeleton key={i} className="h-[26px] rounded" style={{ width: w }} />
+          ))}
+        </div>
+        <div className="mb-2 flex shrink-0 flex-wrap gap-1">
+          {[54, 68, 60, 78].map((w, i) => (
+            <Skeleton key={i} className="h-[23px] rounded" style={{ width: w }} />
+          ))}
+        </div>
+        <div className="columns-2 gap-1">
+          {[150, 210, 180, 240, 165, 195].map((h, i) => (
+            <Skeleton
+              key={i}
+              className="mb-1 w-full rounded"
+              style={{ height: h, animationDelay: `${(i % 2) * 120}ms` }}
+            />
+          ))}
+        </div>
+      </>
     )
   }
 
@@ -137,10 +154,12 @@ export function TemplateGrid({
         Nothing matches “{search}”.
       </p>
     ) : (
-      <div className="columns-2 gap-1">
-        {searchResults.map(({ item, group }, i) =>
-          card(item, `${group}:${i}`, group),
-        )}
+      <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
+        <div className="columns-2 gap-1">
+          {searchResults.map(({ item, group }, i) =>
+            card(item, `${group}:${i}`, group),
+          )}
+        </div>
       </div>
     )
   }
@@ -159,7 +178,7 @@ export function TemplateGrid({
   return (
     <>
       {/* Main categories — tabs2 pills, active rgb(56,58,102) */}
-      <div className="pg-scroll mb-1.5 flex max-h-[74px] flex-wrap gap-1 overflow-y-auto">
+      <div className="mb-1.5 flex shrink-0 flex-wrap gap-1">
         {groups.map((group, idx) => (
           <button
             key={group.title}
@@ -180,7 +199,7 @@ export function TemplateGrid({
       </div>
 
       {/* Sub-categories — text only, #BFBFBF, active #565cd5 */}
-      <div className="pg-scroll mb-2 flex max-h-[52px] flex-wrap gap-x-1 gap-y-0.5 overflow-y-auto">
+      <div className="mb-2 flex shrink-0 flex-wrap gap-x-1 gap-y-0.5">
         {main.subgroups.map((s, idx) => (
           <button
             key={s.subtitle}
@@ -201,10 +220,12 @@ export function TemplateGrid({
         ))}
       </div>
 
-      <div className="columns-2 gap-1">
-        {sub.data.map((item, i) =>
-          card(item, `${main.title}:${sub.subtitle}:${i}`, main.title),
-        )}
+      <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
+        <div className="columns-2 gap-1">
+          {sub.data.map((item, i) =>
+            card(item, `${main.title}:${sub.subtitle}:${i}`, main.title),
+          )}
+        </div>
       </div>
     </>
   )

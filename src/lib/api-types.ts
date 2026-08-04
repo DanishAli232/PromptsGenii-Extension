@@ -75,13 +75,22 @@ export function splitPrompt(content: string): { text: string; flags: string[] } 
  * Midjourney CDN URLs encode the variant in the filename, so the four grid
  * cells and a larger hero can be derived from any one of them.
  */
-export function variantUrls(url: string): { hero: string; thumbs: string[] } {
+export function variantUrls(url: string): {
+  hero: string
+  /** 384px cells for the corner picker. */
+  thumbs: string[]
+  /** 640px of the same variant, for when one is selected. */
+  full: string[]
+} {
   const segment = url.split('/')[4]
-  if (!segment) return { hero: url, thumbs: [] }
+  if (!segment) return { hero: url, thumbs: [], full: [] }
   return {
     hero: url.replace(segment, '0_0_640_N.webp'),
     thumbs: Array.from({ length: 4 }, (_, i) =>
       url.replace(segment, `0_${i}_384_N.webp`),
+    ),
+    full: Array.from({ length: 4 }, (_, i) =>
+      url.replace(segment, `0_${i}_640_N.webp`),
     ),
   }
 }

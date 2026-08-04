@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { getSettings, onSettingsChanged, setSettings } from './storage'
 import { DEFAULT_SETTINGS, type Settings } from './types'
 
-/** Settings hook for the popup / options page, live across all surfaces. */
+/** Settings hook for the options page, live across all surfaces. */
 export function useSettings() {
   const [settings, setLocal] = useState<Settings>(DEFAULT_SETTINGS)
   const [loaded, setLoaded] = useState(false)

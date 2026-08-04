@@ -8,7 +8,6 @@ import { HistoryTab } from './HistoryTab'
 import { ParamsTab } from './ParamsTab'
 import { ApiKeysScreen } from './ApiKeysScreen'
 import { AuthScreen } from './AuthScreen'
-import { CustomAIBox } from './CustomAIBox'
 import { PromptComposer } from './PromptComposer'
 import { Spinner } from '@/components/ui/spinner'
 import { rpc, RpcError } from '@/lib/rpc'
@@ -31,19 +30,18 @@ interface SidebarProps {
   settings: Settings
   onSideChange: (side: Side) => void
   onToggleFab: () => void
-  onInsert: (text: string) => boolean
-  /** Set when the context menu asked for the ask-about-an-image panel. */
-  customBox?: { image?: string; autoRun: boolean }
-  onCloseCustomBox: () => void
+  /** A prompt produced elsewhere (the Custom box) to drop into the composer. */
+  injectedPrompt?: string
+  /** Increments when another surface asks to show the API-key screen. */
+  openApiKeysSignal?: number
 }
 
 export function Sidebar({
   settings,
   onSideChange,
   onToggleFab,
-  onInsert,
-  customBox,
-  onCloseCustomBox,
+  injectedPrompt,
+  openApiKeysSignal,
 }: SidebarProps) {
   const [screen, setScreen] = useState<Screen>('main')
   const [tab, setTab] = useState<SidebarTab>('filters')
@@ -138,6 +136,14 @@ export function Sidebar({
       setHasKey(Boolean(await getProviderKey(provider)))
     })()
   }, [screen])
+
+  useEffect(() => {
+    if (injectedPrompt) setManualPrompt(injectedPrompt)
+  }, [injectedPrompt])
+
+  useEffect(() => {
+    if (openApiKeysSignal) setScreen('apiKeys')
+  }, [openApiKeysSignal])
 
   // ── Derived ──────────────────────────────────────────────────────────────
   const composed = useMemo(() => buildPrompt(values), [values])
@@ -313,7 +319,7 @@ export function Sidebar({
       <div className="px-3 pt-2">
         {/* v1: 30px tall, 5px radius, #ffffff12 border, magnifier inset 4px */}
         <div className="relative flex h-[30px] items-center rounded-[5px] border border-white/[0.07] bg-search focus-within:border-[#7269FF]">
-          <span className="pointer-events-none absolute top-[5px] left-1 text-textcolor">
+          <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-textcolor">
             {searchSvg}
           </span>
           <input
@@ -321,7 +327,7 @@ export function Sidebar({
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search"
             aria-label="Search the library"
-            className="w-full border-0 bg-transparent py-0.5 pr-6 pl-[17px] text-[11px] font-medium text-[rgb(151,143,143)] outline-none placeholder:text-[rgb(109,111,120)]"
+            className="w-full border-0 bg-transparent py-0.5 pr-6 pl-7 text-[11px] font-medium text-[rgb(151,143,143)] outline-none placeholder:text-[rgb(109,111,120)]"
           />
         </div>
 
@@ -330,7 +336,7 @@ export function Sidebar({
         </div>
       </div>
 
-      <div className="pg-scroll flex-1 overflow-y-auto px-3 py-2">
+      <div className="flex min-h-0 flex-1 flex-col px-3 py-2">
         {tab === 'filters' && (
           <CatalogGrid
             groups={filters}
@@ -404,24 +410,28 @@ export function Sidebar({
         )}
 
         {tab === 'history' && (
-          <HistoryTab
-            history={history}
-            onApply={(text) => setManualPrompt(text)}
-            onRemove={(i) => setHistory((h) => h.filter((_, idx) => idx !== i))}
-            onClear={() => {
-              setHistory([])
-              void rpc('history.clear')
-            }}
-          />
+          <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
+            <HistoryTab
+              history={history}
+              onApply={(text) => setManualPrompt(text)}
+              onRemove={(i) => setHistory((h) => h.filter((_, idx) => idx !== i))}
+              onClear={() => {
+                setHistory([])
+                void rpc('history.clear')
+              }}
+            />
+          </div>
         )}
 
         {tab === 'params' && (
-          <ParamsTab
-            params={values.params}
-            onChange={(key: keyof PromptParams, value) =>
-              dispatch({ type: 'setParam', key, value })
-            }
-          />
+          <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
+            <ParamsTab
+              params={values.params}
+              onChange={(key: keyof PromptParams, value) =>
+                dispatch({ type: 'setParam', key, value })
+              }
+            />
+          </div>
         )}
       </div>
 
@@ -439,15 +449,6 @@ export function Sidebar({
         </div>
       )}
 
-      {customBox && (
-        <CustomAIBox
-          initialImage={customBox.image}
-          autoRun={customBox.autoRun}
-          onClose={onCloseCustomBox}
-          onUsePrompt={(text) => setManualPrompt(text)}
-        />
-      )}
-
       <PromptComposer
         prompt={prompt}
         values={values}
@@ -462,9 +463,7 @@ export function Sidebar({
           dispatch({ type: 'reset' })
           setManualPrompt(null)
         }}
-        onInsert={() => {
-          if (onInsert(prompt)) commitHistory(prompt)
-        }}
+        onCopy={() => commitHistory(prompt)}
       />
     </>
   )

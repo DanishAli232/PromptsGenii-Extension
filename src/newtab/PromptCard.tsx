@@ -29,9 +29,9 @@ export async function downloadImage(url: string, name: string) {
 }
 
 /**
- * A library tile — v1's promptcard: a uniform rounded image that, on hover,
- * reveals the 2×2 variant grid in the top-right corner and the prompt text
- * with Copy Prompt / Download Image beneath.
+ * A library tile — v1's promptcard. On hover it reveals the four variants in
+ * the top-right corner and, along the bottom, the prompt text over Copy Prompt
+ * / Download Image. Picking a variant swaps the main image.
  */
 export function PromptCard({ record, saved, onOpen, onToggleSave }: PromptCardProps) {
   const [copied, setCopied] = useState(false)
@@ -40,7 +40,8 @@ export function PromptCard({ record, saved, onOpen, onToggleSave }: PromptCardPr
   const url = record.url ?? ''
   const raw = record.content ?? record.text ?? ''
   const { text } = splitPrompt(raw)
-  const { thumbs } = variantUrls(url)
+  const { thumbs, full } = variantUrls(url)
+  const [active, setActive] = useState(url)
 
   async function copy(e: React.MouseEvent) {
     e.stopPropagation()
@@ -58,15 +59,16 @@ export function PromptCard({ record, saved, onOpen, onToggleSave }: PromptCardPr
       <button
         type="button"
         onClick={onOpen}
+        aria-label="Open prompt"
         className="block size-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-magic-bright focus-visible:ring-inset"
       >
-        {failed || !url ? (
+        {failed || !active ? (
           <span className="grid size-full place-items-center text-[11px] text-fg-muted">
             Image unavailable
           </span>
         ) : (
           <img
-            src={url}
+            src={active}
             alt=""
             loading="lazy"
             onError={() => setFailed(true)}
@@ -75,36 +77,68 @@ export function PromptCard({ record, saved, onOpen, onToggleSave }: PromptCardPr
         )}
       </button>
 
-      {/* Variant grid, revealed on hover in the top-right corner. */}
+      {/* Variant picker — clicking one swaps the main image. */}
       {thumbs.length > 0 && (
-        <div className="pointer-events-none absolute top-0 right-0 grid w-1/2 grid-cols-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-          {thumbs.map((t) => (
-            <img key={t} src={t} alt="" loading="lazy" className="aspect-square w-full object-cover" />
+        <div className="absolute top-0 right-0 grid w-1/2 grid-cols-2 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100">
+          {thumbs.map((t, i) => (
+            <button
+              key={t}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                // Swap in the 640px render of this variant, not the 384 cell.
+                setActive(full[i] ?? t)
+                setFailed(false)
+              }}
+              aria-label={`Show variant ${i + 1}`}
+              aria-pressed={active === (full[i] ?? t)}
+              className={cn(
+                'aspect-square cursor-pointer outline-none',
+                'focus-visible:ring-2 focus-visible:ring-magic-bright focus-visible:ring-inset',
+                active === (full[i] ?? t) &&
+                  'ring-2 ring-magic-bright ring-inset',
+              )}
+            >
+              <img
+                src={t}
+                alt=""
+                loading="lazy"
+                className="size-full object-cover transition-opacity hover:opacity-80"
+              />
+            </button>
           ))}
         </div>
       )}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 bg-black/80 px-3 pt-2 pb-3 opacity-0 backdrop-blur-sm transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
-        <p className="line-clamp-2 text-[12px] leading-snug text-white">{text}</p>
-        <div className="pointer-events-auto mt-2 flex gap-2">
+      {/*
+        Bottom sheet. Text and buttons are separate rows with their own
+        spacing — previously they shared a cramped block and the two-line
+        prompt collided with the buttons.
+      */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-1 bg-gradient-to-t from-black via-black/95 to-transparent pt-8 opacity-0 transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+        <p className="line-clamp-2 px-3 text-[12px] leading-[1.45] text-white/95">
+          {text}
+        </p>
+
+        <div className="pointer-events-auto mt-2.5 grid grid-cols-2 gap-2 px-3 pb-3">
           <button
             type="button"
             onClick={copy}
-            className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded bg-white/15 px-2 py-1.5 text-[11px] text-white transition-colors hover:bg-white/25"
+            className="flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white/15 px-2 text-[11px] font-medium text-white transition-colors hover:bg-white/25 outline-none focus-visible:ring-2 focus-visible:ring-magic-bright"
           >
-            {copied ? <Check size={12} /> : <Copy size={12} />}
-            {copied ? 'Copied' : 'Copy Prompt'}
+            {copied ? <Check size={13} /> : <Copy size={13} />}
+            <span className="truncate">{copied ? 'Copied' : 'Copy Prompt'}</span>
           </button>
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation()
-              void downloadImage(url, text)
+              void downloadImage(active, text)
             }}
-            className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded bg-white/15 px-2 py-1.5 text-[11px] text-white transition-colors hover:bg-white/25"
+            className="flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-white/15 px-2 text-[11px] font-medium text-white transition-colors hover:bg-white/25 outline-none focus-visible:ring-2 focus-visible:ring-magic-bright"
           >
-            <Download size={12} />
-            Download Image
+            <Download size={13} />
+            <span className="truncate">Download Image</span>
           </button>
         </div>
       </div>

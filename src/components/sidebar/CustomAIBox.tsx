@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Clock, Copy, Send, Upload, X } from 'lucide-react'
+import { Check, ChevronDown, Clock, Copy, Upload, X } from 'lucide-react'
 import { geminiAiSvg, openAISvg, openRouterSvg } from '@/components/icons/providers'
-import { Spinner } from '@/components/ui/spinner'
+import { ErrorMessage } from './ErrorMessage'
 import { Menu, MenuItem } from '@/components/ui/menu'
 import { rpc } from '@/lib/rpc'
 import {
   PROVIDERS,
+  PROVIDER_SHORT,
   getAllProviderKeys,
   getDefaultProvider,
   setDefaultProvider,
@@ -27,6 +28,8 @@ interface CustomAIBoxProps {
   autoRun?: boolean
   onClose: () => void
   onUsePrompt: (prompt: string) => void
+  /** Lets the error card send the user to the API-key screen. */
+  onOpenApiKeys?: () => void
 }
 
 /**
@@ -40,6 +43,7 @@ export function CustomAIBox({
   autoRun,
   onClose,
   onUsePrompt,
+  onOpenApiKeys,
 }: CustomAIBoxProps) {
   const [provider, setProvider] = useState<ProviderId>('OpenAI')
   const [available, setAvailable] = useState<ProviderId[]>([])
@@ -112,6 +116,8 @@ export function CustomAIBox({
     setError(null)
     setAnswer('')
     try {
+      // The picker sets the default provider, which is what the worker reads.
+      await setDefaultProvider(provider)
       const { prompt } = await rpc('ai.imageToPrompt', {
         imageUrl: image,
         question: question.trim() || undefined,
@@ -130,7 +136,7 @@ export function CustomAIBox({
     } finally {
       setBusy(false)
     }
-  }, [image, question])
+  }, [image, question, provider])
 
   // The context menu's "Get prompt" entry runs immediately.
   const fired = useRef(false)
@@ -174,7 +180,7 @@ export function CustomAIBox({
                 <span className="grid size-[18px] place-items-center">
                   {LOGOS[provider]}
                 </span>
-                {PROVIDERS[provider].label}
+                {PROVIDER_SHORT[provider]}
                 <ChevronDown size={14} className="text-fg-muted" />
               </button>
             )}
@@ -192,7 +198,7 @@ export function CustomAIBox({
                         close()
                       }}
                     >
-                      {PROVIDERS[id].label}
+                      {PROVIDER_SHORT[id]}
                     </MenuItem>
                   ),
                 )}
@@ -236,7 +242,7 @@ export function CustomAIBox({
         </div>
 
         {/* ── Body ────────────────────────────────────────────────────── */}
-        <div className="pg-scroll flex-1 overflow-y-auto p-5">
+        <div className="pg-scroll flex flex-1 flex-col justify-center overflow-y-auto p-5">
           {showHistory ? (
             <div className="space-y-2">
               {history.length === 0 && (
@@ -270,38 +276,20 @@ export function CustomAIBox({
               ))}
             </div>
           ) : image ? (
-            <div className="flex flex-col items-center gap-4">
-              <img
-                src={image}
-                alt=""
-                className="max-h-[38vh] rounded-lg object-contain"
-              />
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void ask()}
-                  disabled={busy}
-                  className="flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-magic px-5 text-[14px] font-medium text-white transition-colors hover:bg-magic/85 disabled:opacity-60"
-                >
-                  {busy ? <Spinner size={15} /> : <Send size={15} />}
-                  {busy ? 'Asking…' : 'Ask'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setImage(undefined)
-                    setAnswer('')
-                  }}
-                  className="h-10 cursor-pointer rounded-lg bg-tabs2 px-4 text-[14px] text-fg-subtle transition-colors hover:bg-texttabs"
-                >
-                  Replace
-                </button>
+            <div className="flex h-full flex-col items-center justify-center gap-5">
+              {/* The image, with v1's red scanner sweeping it while busy. */}
+              <div className="relative max-h-[46vh] overflow-hidden rounded-xl">
+                <img
+                  src={image}
+                  alt=""
+                  className="max-h-[46vh] rounded-xl object-contain"
+                />
+                {busy && <span aria-hidden className="pg-scanner" />}
               </div>
 
-              {error && <p className="text-[13px] text-danger">{error}</p>}
-
-              {answer && (
+              {error ? (
+                <ErrorMessage message={error} onOpenApiKeys={onOpenApiKeys} />
+              ) : answer ? (
                 <div className="w-full rounded-lg border border-line bg-tabs1 p-4">
                   <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-fg-subtle">
                     {answer}
@@ -327,6 +315,22 @@ export function CustomAIBox({
                     </button>
                   </div>
                 </div>
+              ) : null}
+
+              {/* v1 offered a single Reset here; asking is Enter in the field. */}
+              {!busy && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImage(undefined)
+                    setAnswer('')
+                    setError(null)
+                    setQuestion('')
+                  }}
+                  className="cursor-pointer rounded-md bg-[rgb(56,58,102)] px-6 py-2 text-[15px] text-white transition-colors hover:bg-magic outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  Reset
+                </button>
               )}
             </div>
           ) : (
@@ -343,7 +347,7 @@ export function CustomAIBox({
                 if (file) readFile(file)
               }}
               className={cn(
-                'flex h-full min-h-[300px] cursor-pointer flex-col items-center justify-center rounded-xl border transition-colors',
+                'mx-auto flex min-h-[200px] w-[80%] cursor-pointer flex-col items-center justify-center rounded-xl border transition-colors',
                 dragging
                   ? 'border-magic bg-magic/10'
                   : 'border-[#ffffff2b] bg-tabs1/40 hover:border-magic/60',
@@ -368,8 +372,13 @@ export function CustomAIBox({
                 </span>
                 or drag, drop and paste
               </p>
-              {error && <p className="mt-3 text-[13px] text-danger">{error}</p>}
             </label>
+          )}
+
+          {!image && error && (
+            <div className="mt-4 flex justify-center">
+              <ErrorMessage message={error} onOpenApiKeys={onOpenApiKeys} />
+            </div>
           )}
         </div>
       </div>

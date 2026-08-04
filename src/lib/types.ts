@@ -14,10 +14,10 @@ export interface Settings {
   blocklist: string[]
 }
 
-/** v1's panel was max-w-[525px]; keep that as the default so it looks the same. */
+/** v1's panel was max-w-[525px]; 540 is the ceiling it can be dragged to. */
 export const DEFAULT_WIDTH = 525
 export const MIN_WIDTH = 380
-export const MAX_WIDTH = 760
+export const MAX_WIDTH = 540
 
 export const DEFAULT_SETTINGS: Settings = {
   fabVisible: true,

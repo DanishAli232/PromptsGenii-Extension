@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { LauncherButton } from '@/components/LauncherButton'
 import { SidebarPanel } from '@/components/SidebarPanel'
 import { Sidebar } from '@/components/sidebar/Sidebar'
+import { CustomAIBox } from '@/components/sidebar/CustomAIBox'
 import {
   getOpenState,
   getSettings,
@@ -18,9 +19,8 @@ import {
   type Settings,
   type TabMessage,
 } from '@/lib/types'
-import { insertIntoPage, trackPageFocus } from './page-insert'
 
-export function App({ host }: { host: HTMLElement }) {
+export function App() {
   const [settings, setLocalSettings] = useState<Settings>(DEFAULT_SETTINGS)
   const [open, setOpen] = useState(false)
   const [ready, setReady] = useState(false)
@@ -28,6 +28,10 @@ export function App({ host }: { host: HTMLElement }) {
   const [customBox, setCustomBox] = useState<
     { image?: string; autoRun: boolean } | undefined
   >()
+  /** A prompt handed back from the Custom box, forwarded into the composer. */
+  const [injectedPrompt, setInjectedPrompt] = useState<string | undefined>()
+  /** Bumped to ask the sidebar to show the API-key screen. */
+  const [openApiKeys, setOpenApiKeys] = useState(0)
 
   // ── Boot: hydrate from storage before painting anything ──────────────────
   useEffect(() => {
@@ -117,9 +121,6 @@ export function App({ host }: { host: HTMLElement }) {
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  // ── Remember what the user was typing in, for the Insert action ──────────
-  const lastFocused = useRef<HTMLElement | null>(null)
-  useEffect(() => trackPageFocus(host, lastFocused), [host])
 
   if (!ready) return null
 
@@ -147,11 +148,29 @@ export function App({ host }: { host: HTMLElement }) {
           settings={{ ...settings, width }}
           onSideChange={(side) => void setSettings({ side })}
           onToggleFab={() => void setSettings({ fabVisible: !settings.fabVisible })}
-          onInsert={(text) => insertIntoPage(lastFocused.current, text)}
-          customBox={customBox}
-          onCloseCustomBox={() => setCustomBox(undefined)}
+          injectedPrompt={injectedPrompt}
+          openApiKeysSignal={openApiKeys}
         />
       </SidebarPanel>
+
+      {/*
+        Rendered as a sibling of the panel, never inside it. The panel carries a
+        `transform`, which makes it the containing block for position: fixed
+        descendants — a dialog nested inside would centre itself on the 480px
+        panel rather than the page.
+      */}
+      {customBox && (
+        <CustomAIBox
+          initialImage={customBox.image}
+          autoRun={customBox.autoRun}
+          onClose={() => setCustomBox(undefined)}
+          onUsePrompt={(text) => setInjectedPrompt(text)}
+          onOpenApiKeys={() => {
+            setCustomBox(undefined)
+            setOpenApiKeys((n) => n + 1)
+          }}
+        />
+      )}
 
       {settings.fabVisible && (
         <LauncherButton

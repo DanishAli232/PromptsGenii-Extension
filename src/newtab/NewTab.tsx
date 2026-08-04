@@ -5,7 +5,10 @@ import { TagCloud } from './TagCloud'
 import { PromptDetail } from './PromptDetail'
 import { LicenseManager } from './LicenseManager'
 import { Pagination } from '@/components/ui/pagination'
-import { Spinner } from '@/components/ui/spinner'
+import {
+  TagCloudSkeleton,
+  TileGridSkeleton,
+} from '@/components/ui/skeleton'
 import { rpc } from '@/lib/rpc'
 import { cn } from '@/lib/utils'
 import type { MagazineRecord, PromptRecord, TagRecord } from '@/lib/api-types'
@@ -42,6 +45,7 @@ export function NewTab() {
   const [page, setPage] = useState(1)
   const [magazines, setMagazines] = useState<MagazineRecord[]>([])
   const [tags, setTags] = useState<TagRecord[]>([])
+  const [tagsLoading, setTagsLoading] = useState(true)
   const [activeTag, setActiveTag] = useState('')
   const [saved, setSaved] = useState<PromptRecord[]>([])
 
@@ -93,6 +97,7 @@ export function NewTab() {
     void rpc('tags.list')
       .then(setTags)
       .catch(() => setTags([]))
+      .finally(() => setTagsLoading(false))
   }, [])
 
   const savedIds = useMemo(
@@ -200,9 +205,18 @@ export function NewTab() {
 
       <div className="mx-auto max-w-[1600px] px-8 pt-6">
         {loading && (
-          <div className="flex justify-center py-24">
-            <Spinner size={26} />
-          </div>
+          <>
+            {tab === 'prompts' && <TagCloudSkeleton />}
+            <TileGridSkeleton
+              count={tab === 'magazines' ? 12 : 15}
+              className={
+                tab === 'magazines'
+                  ? 'grid-cols-2 md:grid-cols-4 lg:grid-cols-6'
+                  : undefined
+              }
+              tileClassName={tab === 'magazines' ? 'aspect-[3/4]' : undefined}
+            />
+          </>
         )}
 
         {!loading && error && (
@@ -284,7 +298,9 @@ export function NewTab() {
           </>
         )}
 
-        {tab === 'prompts' && !error && (
+        {tab === 'prompts' && !error && tagsLoading && !loading && <TagCloudSkeleton />}
+
+        {tab === 'prompts' && !error && !tagsLoading && (
           <TagCloud
             tags={tags}
             active={activeTag}

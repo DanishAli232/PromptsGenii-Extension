@@ -22,7 +22,7 @@ export async function setOpenState(open: boolean): Promise<void> {
   await chrome.storage.local.set({ [STORAGE_KEYS.open]: open })
 }
 
-/** Subscribe to settings changes from any surface (options page, popup, other tabs). */
+/** Subscribe to settings changes from any surface (options page, other tabs). */
 export function onSettingsChanged(cb: (s: Settings) => void): () => void {
   const listener = (
     changes: Record<string, chrome.storage.StorageChange>,

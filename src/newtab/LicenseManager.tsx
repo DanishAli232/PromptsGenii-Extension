@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, Check, Copy, Pencil, Search, Trash2 } from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
+import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { rpc } from '@/lib/rpc'
 import { cn } from '@/lib/utils'
@@ -102,8 +103,31 @@ export function LicenseManager() {
       </header>
 
       {loading ? (
-        <div className="grid h-[60vh] place-items-center">
-          <Spinner size={40} />
+        <div className="flex min-h-[calc(100vh-73px)]">
+          <aside className="w-[30%] max-w-[420px] min-w-[300px] border-r border-[#2B2D3B]">
+            <div className="px-8 py-7">
+              <Skeleton className="h-8 w-40" />
+              <Skeleton className="mt-3 h-5 w-56" />
+            </div>
+            <div className="space-y-2 px-6">
+              {Array.from({ length: 6 }, (_, i) => (
+                <Skeleton key={i} className="h-12 w-full rounded-lg" />
+              ))}
+            </div>
+          </aside>
+          <section className="flex-1 px-8 py-7">
+            <Skeleton className="h-8 w-72" />
+            <div className="mt-6 flex gap-3">
+              <Skeleton className="h-11 w-[280px] rounded-lg" />
+              <Skeleton className="h-11 w-32 rounded-lg" />
+              <Skeleton className="h-11 w-32 rounded-lg" />
+            </div>
+            <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {Array.from({ length: 3 }, (_, i) => (
+                <Skeleton key={i} className="h-64 w-full rounded-xl" />
+              ))}
+            </div>
+          </section>
         </div>
       ) : state.plans.length === 0 ? (
         <div className="grid place-items-center py-32 text-center">

@@ -76,7 +76,7 @@ function mount() {
 
   createRoot(container).render(
     <StrictMode>
-      <App host={host} />
+      <App />
     </StrictMode>,
   )
 

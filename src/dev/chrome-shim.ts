@@ -51,8 +51,19 @@ async function mockRpc(method: string, params: unknown): Promise<unknown> {
           (params as { prompt: string }).prompt +
           ', ultra detailed, cinematic lighting, 8k',
       }
-    case 'ai.imageToPrompt':
+    case 'ai.imageToPrompt': {
+      // Latency so the scanning state is observable, and a failure path so the
+      // error card can be exercised.
+      const { imageUrl } = params as { imageUrl: string }
+      await new Promise((r) => setTimeout(r, 1500))
+      if (imageUrl.includes('invalid')) {
+        throw new Error('Could not load that image (404).')
+      }
+      if (imageUrl.includes('nokey')) {
+        throw new Error('That API key was rejected.')
+      }
       return { prompt: 'a moody portrait lit by a single window, 35mm film grain' }
+    }
     default:
       return liveRpc(method, params)
   }

@@ -45,6 +45,33 @@ chrome.runtime.onMessage.addListener((message, _sender, respond) => {
   return true // keep the channel open for the async respond
 })
 
+// ── Toolbar icon ──────────────────────────────────────────────────────────
+/**
+ * Clicking the icon toggles the sidebar — there is no popup.
+ *
+ * Tabs that were already open when the extension was installed or reloaded
+ * have no content script in them, so the first sendMessage fails. Injecting on
+ * demand and retrying makes the click work everywhere it can, instead of
+ * silently doing something else.
+ */
+chrome.action.onClicked.addListener(async (tab) => {
+  if (tab.id === undefined) return
+  if (await sendToTab(tab.id, { type: 'TOGGLE_SIDEBAR' })) return
+
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['content.js'],
+    })
+    // Give the script a moment to mount its listener before retrying.
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    await sendToTab(tab.id, { type: 'TOGGLE_SIDEBAR' })
+  } catch {
+    // chrome://, the Web Store and PDF viewers refuse injection outright.
+    // Nothing sensible to toggle there, so leave the tab alone.
+  }
+})
+
 // ── Keyboard shortcut ─────────────────────────────────────────────────────
 chrome.commands.onCommand.addListener(async (command) => {
   if (command !== 'toggle-sidebar') return
@@ -56,7 +83,7 @@ chrome.commands.onCommand.addListener(async (command) => {
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   void registerContextMenus()
   if (reason === chrome.runtime.OnInstalledReason.INSTALL) {
-    void chrome.tabs.create({ url: chrome.runtime.getURL('newtab/index.html') })
+    void chrome.runtime.openOptionsPage()
   }
 })
 

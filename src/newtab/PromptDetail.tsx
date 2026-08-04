@@ -21,7 +21,7 @@ export function PromptDetail({
   const url = record.url ?? ''
   const raw = record.content ?? record.text ?? ''
   const { text, flags } = splitPrompt(raw)
-  const { thumbs } = variantUrls(url)
+  const { thumbs, full } = variantUrls(url)
   const [active, setActive] = useState(url)
 
   useEffect(() => {
@@ -86,15 +86,15 @@ export function PromptDetail({
 
           {thumbs.length > 0 && (
             <div className="mt-4 flex gap-2">
-              {thumbs.map((t) => (
+              {thumbs.map((t, i) => (
                 <button
                   key={t}
                   type="button"
-                  onClick={() => setActive(t)}
+                  onClick={() => setActive(full[i] ?? t)}
                   className={cn(
                     'size-[58px] overflow-hidden rounded-lg border transition-colors outline-none',
                     'focus-visible:ring-2 focus-visible:ring-magic-bright',
-                    active === t
+                    active === (full[i] ?? t)
                       ? 'border-magic-bright'
                       : 'border-transparent hover:border-line',
                   )}

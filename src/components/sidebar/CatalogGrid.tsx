@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CatalogCard } from './CatalogCard'
-import { Spinner } from '@/components/ui/spinner'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 import type { CatalogGroup, CatalogItem } from '@/lib/catalog-types'
 import type { PromptFilter } from '@/lib/prompt-model'
@@ -72,10 +72,22 @@ export function CatalogGrid({
 
   if (loading) {
     return (
-      <div className="flex h-40 items-center justify-center gap-2 text-fg-muted">
-        <Spinner size={18} />
-        <span className="text-[11px]">Loading…</span>
-      </div>
+      <>
+        <div className="mb-1.5 flex shrink-0 flex-wrap gap-1">
+          {[68, 52, 84, 60, 76, 58].map((w, i) => (
+            <Skeleton key={i} className="h-[26px] rounded" style={{ width: w }} />
+          ))}
+        </div>
+        <div className="grid min-h-0 flex-1 grid-cols-4 gap-1 overflow-hidden">
+          {Array.from({ length: 12 }, (_, i) => (
+            <Skeleton
+              key={i}
+              className="h-[115px] w-full rounded-[13px]"
+              style={{ animationDelay: `${(i % 4) * 90}ms` }}
+            />
+          ))}
+        </div>
+      </>
     )
   }
 
@@ -100,10 +112,12 @@ export function CatalogGrid({
         Nothing matches “{search}”.
       </p>
     ) : (
-      <div className="grid grid-cols-4 gap-1">
-        {searchResults.map(({ item, group }, i) =>
-          tile(item, `${group}:${item.title}-${i}`, group),
-        )}
+      <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
+        <div className="grid grid-cols-4 gap-1">
+          {searchResults.map(({ item, group }, i) =>
+            tile(item, `${group}:${item.title}-${i}`, group),
+          )}
+        </div>
       </div>
     )
   }
@@ -118,8 +132,9 @@ export function CatalogGrid({
 
   return (
     <>
-      {/* Category chips — v1's tw-bg-tabs2 pills, active rgb(56,58,102) */}
-      <div className="pg-scroll mb-1.5 flex max-h-[74px] flex-wrap gap-1 overflow-y-auto">
+      {/* Category chips: fixed above the grid, never scrolled, and free to
+          wrap to as many rows as they need. */}
+      <div className="mb-1.5 flex shrink-0 flex-wrap gap-1">
         {groups.map((group, idx) => (
           <button
             key={group.title}
@@ -139,10 +154,12 @@ export function CatalogGrid({
         ))}
       </div>
 
-      <div className="grid grid-cols-4 gap-1">
-        {active.data.map((item, i) =>
-          tile(item, `${active.title}:${item.title}-${i}`, active.title),
-        )}
+      <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
+        <div className="grid grid-cols-4 gap-1">
+          {active.data.map((item, i) =>
+            tile(item, `${active.title}:${item.title}-${i}`, active.title),
+          )}
+        </div>
       </div>
     </>
   )

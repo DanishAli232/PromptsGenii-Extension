@@ -90,14 +90,33 @@ Poppins ships as WOFF2 (609KB of TTF → 198KB).
 src/
   background/    service worker: rpc, api, firestore, ai, auth, context menus
   components/
-    sidebar/     the injected panel
-    ui/          button, card, input, switch, menu, spinner, pagination, segmented
+    sidebar/     the injected panel + the ask-about-an-image box
+    ui/          button, card, input, switch, menu, spinner, skeleton, pagination
   content/       shadow-DOM mount, font loading, page insertion
   newtab/        prompt library + license manager
-  popup/  options/
+  options/
   lib/           rpc, types, prompt model, providers, storage
   dev/           dev-only harness — excluded from the build
 ```
+
+## Entry points
+
+| Surface | How it opens |
+|---|---|
+| Sidebar | toolbar icon, `Alt+Shift+S`, or the floating launcher |
+| Ask about an image | right-click → PromptsGenii → Get prompt / Custom / Upload |
+| Prompt library | sidebar → Settings → Prompts Library |
+| License management | sidebar → Settings → License Management |
+| Options | chrome://extensions → Details → Extension options |
+
+There is **no toolbar popup** — clicking the icon toggles the sidebar, as v1
+did. The new tab page is **not** overridden; the library is a normal page
+opened on demand.
+
+A dialog rendered inside the sidebar panel would centre itself on the panel,
+not the page: the panel carries a `transform`, which makes it the containing
+block for `position: fixed` descendants. The Custom box is therefore a sibling
+of the panel, never a child.
 
 ## Firebase schema
 

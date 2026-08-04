@@ -49,6 +49,13 @@ export const PROVIDERS: Record<ProviderId, ProviderMeta> = {
 
 export const PROVIDER_IDS = Object.keys(PROVIDERS) as ProviderId[]
 
+/** Compact labels, as v1 showed them in the image box's provider picker. */
+export const PROVIDER_SHORT: Record<ProviderId, string> = {
+  OpenAI: 'OpenAI',
+  openRouter: 'openRouter',
+  GeminiAI: 'Gemini',
+}
+
 /**
  * v1 stored each provider's key as a JSON *string* under its own
  * chrome.storage.local key and re-parsed it at a dozen call sites, each

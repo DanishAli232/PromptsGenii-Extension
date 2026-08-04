@@ -82,7 +82,7 @@ export interface RpcMap {
   'notify.admin': { req: Record<string, unknown>; res: null }
   'magazine.deleteImage': { req: Record<string, unknown>; res: null }
 
-  /** v1's `reloadPage` — the popup reloads the active tab after a change. */
+  /** v1's `reloadPage` — reload the active tab after a settings change. */
   'ui.reloadActiveTab': { req: void; res: null }
 
   /** License seats, for the admin screen. */
