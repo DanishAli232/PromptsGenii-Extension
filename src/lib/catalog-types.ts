@@ -53,6 +53,13 @@ export interface LicenseSeat {
   email: string
   licenseKey?: string
   plan?: string
+  /** v1 exposed this as a per-seat on/off switch. */
+  activate?: boolean
+  name?: string
+  /** Shown as "D-ID" on the seat card. */
+  uid?: string
+  createdAt?: string
+  date?: string
   [key: string]: unknown
 }
 

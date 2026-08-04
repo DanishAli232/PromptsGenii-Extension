@@ -4,7 +4,6 @@ import type {
   PromptsPage,
   PromptRecord,
   TagRecord,
-  TemplateRecord,
 } from './api-types'
 import type { RemoteConfig } from './config'
 import type {
@@ -39,7 +38,6 @@ export interface RpcMap {
   'prompts.search': { req: { query: string }; res: PromptRecord[] }
   'tags.list': { req: void; res: TagRecord[] }
   'magazines.list': { req: void; res: MagazineRecord[] }
-  'templates.list': { req: void; res: TemplateRecord[] }
 
   /** Firestore-backed grids for the sidebar. */
   'catalog.filters': { req: void; res: CatalogGroup[] }
@@ -76,10 +74,22 @@ export interface RpcMap {
 
   'settings.setDefaultKey': { req: { key: string }; res: null }
 
+  /** Server-sent notifications, ported from v1's background.js. */
+  'notify.user': { req: Record<string, unknown>; res: null }
+  'notify.admin': { req: Record<string, unknown>; res: null }
+  'magazine.deleteImage': { req: Record<string, unknown>; res: null }
+
+  /** v1's `reloadPage` — the popup reloads the active tab after a change. */
+  'ui.reloadActiveTab': { req: void; res: null }
+
   /** License seats, for the admin screen. */
   'license.state': { req: void; res: LicenseState }
   'license.addSeat': { req: { email: string; licenseKey: string }; res: LicenseState }
   'license.removeSeat': { req: { email: string }; res: LicenseState }
+  'license.setSeatActive': {
+    req: { email: string; activate: boolean }
+    res: LicenseState
+  }
 
   'ui.openOptions': { req: void; res: null }
   'ui.openLibrary': { req: { license?: boolean } | void; res: null }

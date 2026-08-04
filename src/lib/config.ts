@@ -1,9 +1,17 @@
 /**
- * Backend configuration, carried over from v1's background.js.
+ * Backend configuration.
  *
- * v1 hard-coded `let url = "https://prompts-server.vercel.app/"` with a
- * trailing slash and then built `${url}/os/getConfiguration`, producing a
- * double slash on every call. Normalised here.
+ * v1 fetched `/os/getConfiguration` and hung every /api/* call off the
+ * `serverUrl` it returned. That endpoint now 404s — the host was rebuilt as a
+ * Next.js site — which is why tags and magazines stopped loading; v1 shows the
+ * same "issue receiving tags" error today.
+ *
+ * The /api/* routes are still live on this host directly, so the indirection
+ * is gone. `config.get` still exists and is used opportunistically: if it ever
+ * comes back with a `serverUrl`, that wins.
+ *
+ * (v1 also wrote the base with a trailing slash and then appended another,
+ * producing a double slash on every call.)
  */
 export const CONFIG_API = 'https://prompts-server.vercel.app'
 

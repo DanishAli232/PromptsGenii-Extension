@@ -105,11 +105,25 @@ Read off the live `promptcreator360` project, not inferred from v1's `any`-typed
 code:
 
 ```
-filters/{Category}   data: { title, data: [{ title, image }] }          17 groups / 1,771 items
-templates/{Name}     data: { title, subtitle, data: [{ title, image }] } 42 docs → 8 merged groups
+filters/{Category}   data: { title, data: [{ title, image }] }
+                     17 documents, no subtitle on any of them → 1,771 items
+templates/{Name}     data: { title, subtitle, data: [{ title, image }] }
+                     42 documents = one per (title, subtitle) → 8 categories, 3,683 items
 users/{randomId}     email, plan, adminLogin, defaultKey, userInfo,
                      History[], bookmarks[{ maintitle, data[] }], uuids[]
 ```
+
+**Filters and Templates are shaped differently, and so are their tabs.**
+Filters are one level: category chips over a flat 4-column grid of 115px tiles.
+Templates are two levels — 8 categories each holding 2–8 sub-categories
+(Architecture alone spans Highrise, 3D Models, Brutalist, Futuristic, Iconic
+Landmarks, Illustrations, Modern and Nature) — rendered as category chips, a
+second row of text-only sub-chips, then a two-column masonry of full-width
+images at natural height.
+
+Template `title` values *are* the prompt, Midjourney flags included; v1 stripped
+them with `title.replace(/--[\w\s,:;.-]+/g, "")` before inserting, and so does
+`stripFlags()`.
 
 Three things here are easy to get wrong, and v1's code only worked because it
 happened to do them:

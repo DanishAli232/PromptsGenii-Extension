@@ -25,6 +25,21 @@ export default defineConfig({
   resolve: {
     alias: { '@': resolve(__dirname, 'src') },
   },
+  /**
+   * Dev only. prompts-server sends no CORS headers, so the dev harness cannot
+   * call it from the page — the real extension does not care, because the
+   * service worker is exempt when host_permissions cover the origin. This
+   * proxy gives the harness the same freedom.
+   */
+  server: {
+    proxy: {
+      '/pgapi': {
+        target: 'https://prompts-server.vercel.app',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/pgapi/, ''),
+      },
+    },
+  },
   build: {
     outDir: resolve(__dirname, 'dist'),
     emptyOutDir: true,

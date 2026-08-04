@@ -112,13 +112,64 @@ export const MAGAZINES = Array.from({ length: 6 }, (_, i) => ({
   images: [`https://picsum.photos/seed/mag${i}/400/520`],
 }))
 
-export const LICENSE_STATE = {
+export const LICENSE_STATE: {
+  plans: { type: string; licenseKey: string; maxUsers?: number }[]
+  seats: {
+    email: string
+    licenseKey?: string
+    plan?: string
+    activate?: boolean
+    name?: string
+    uid?: string
+    createdAt?: string
+  }[]
+} = {
   plans: [
-    { type: 'Team', licenseKey: 'PG-TEAM-4KD9-22XA', maxUsers: 5 },
-    { type: 'Studio', licenseKey: 'PG-STUDIO-9QW1-77LP', maxUsers: 25 },
+    { type: 'T2', licenseKey: 'HCDQKE898P80R0SNPVYWW7L8NE', maxUsers: 4 },
+    { type: 'T3', licenseKey: 'HELLLO' },
+    { type: 'T3_1', licenseKey: '4GWQE6CGTZVZ7MOY000ULIOCUW' },
+    { type: 'T1_1', licenseKey: 'WD903J6Q99G1M8FA72PZARYPMZ' },
+    { type: 'T1_2', licenseKey: 'O4NM0XIMXO2T9W1TM94IY85FGL' },
   ],
   seats: [
-    { email: 'ada@studio.test', licenseKey: 'PG-TEAM-4KD9-22XA', plan: 'Team' },
-    { email: 'grace@studio.test', licenseKey: 'PG-TEAM-4KD9-22XA', plan: 'Team' },
+    {
+      name: 'Warner',
+      email: 'warner890@gmail.com',
+      licenseKey: 'HCDQKE898P80R0SNPVYWW7L8NE',
+      activate: false,
+      createdAt: '2024-04-18',
+    },
+    {
+      name: 'Maxwell',
+      email: 'maxwell987@gmail.com',
+      licenseKey: 'HCDQKE898P80R0SNPVYWW7L8NE',
+      activate: true,
+      createdAt: '2024-04-18',
+    },
+    {
+      name: 'Smith',
+      email: 'balochdanish2020@gmail.com',
+      licenseKey: 'HCDQKE898P80R0SNPVYWW7L8NE',
+      activate: true,
+      createdAt: '2024-04-18',
+    },
+    {
+      name: 'Danish',
+      email: 'john@gmail.com',
+      licenseKey: 'HCDQKE898P80R0SNPVYWW7L8NE',
+      activate: true,
+      createdAt: '2024-04-17',
+      uid: '8822c664-909c-4f59-8d38-d58adfab6382',
+    },
   ],
 }
+
+export const TAGS = [
+  ['portrait', 42], ['landscape', 31], ['cinematic', 58], ['3d render', 12],
+  ['watercolour', 8], ['product', 24], ['isometric', 15], ['neon', 19],
+  ['minimal', 27], ['vintage', 11], ['macro', 6], ['architecture', 36],
+  ['character', 22], ['logo', 17], ['poster', 9],
+].map(([name, n]) => ({
+  name: name as string,
+  promptIds: Array.from({ length: n as number }, (_, i) => ({ _id: `${name}-${i}` })),
+}))

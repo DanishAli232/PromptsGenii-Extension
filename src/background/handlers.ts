@@ -22,14 +22,17 @@ import {
   readLicenseState,
   removeLicenseSeat,
   setDefaultKey,
+  setSeatActive,
   toggleBookmark,
 } from './firestore'
 import {
+  deleteMagazineImage,
   getConfig,
   listMagazines,
   listPrompts,
   listTags,
-  listTemplates,
+  notifyAdmin,
+  notifyUser,
   searchPrompts,
 } from './api'
 import { enhancePrompt, imageToPrompt } from './ai'
@@ -83,7 +86,6 @@ export const handlers: Handlers = {
   'prompts.search': ({ query }) => searchPrompts(query),
   'tags.list': () => listTags(),
   'magazines.list': () => listMagazines(),
-  'templates.list': () => listTemplates(),
 
   'catalog.filters': () => listFilters(),
   'catalog.templates': () => listTemplateGroups(),
@@ -141,6 +143,27 @@ export const handlers: Handlers = {
     addLicenseSeat((await requireSession()).userDocId, email, licenseKey),
   'license.removeSeat': async ({ email }) =>
     removeLicenseSeat((await requireSession()).userDocId, email),
+  'license.setSeatActive': async ({ email, activate }) =>
+    setSeatActive((await requireSession()).userDocId, email, activate),
+
+  'notify.user': async (payload) => {
+    await notifyUser(payload)
+    return null
+  },
+  'notify.admin': async (payload) => {
+    await notifyAdmin(payload)
+    return null
+  },
+  'magazine.deleteImage': async (payload) => {
+    await deleteMagazineImage(payload)
+    return null
+  },
+
+  'ui.reloadActiveTab': async () => {
+    const id = await activeTabId()
+    if (id !== undefined) await chrome.tabs.reload(id)
+    return null
+  },
 
   'ui.openOptions': async () => {
     await chrome.runtime.openOptionsPage()

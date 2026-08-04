@@ -79,12 +79,15 @@ export function TemplateGrid({
             active && 'ring-2 ring-magic',
           )}
         >
+          {/* min-height reserves space before the image loads; without it 100+
+              cards collapse to zero height and their bookmark flags stack into
+              a solid line. */}
           <img
             src={item.image}
             alt=""
             loading="lazy"
             draggable={false}
-            className="w-full bg-[#383a40]"
+            className="min-h-[90px] w-full bg-[#383a40]"
           />
         </button>
 

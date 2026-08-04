@@ -1,6 +1,7 @@
 import type {
   CatalogGroup,
   CatalogItem,
+  LicenseSeat,
   LicenseState,
   TemplateGroup,
 } from '@/lib/catalog-types'
@@ -94,7 +95,7 @@ export interface UserDoc {
   bookmarks?: BookmarkGroup[]
   userInfo?: { name?: string; profession?: string; paymentStatus?: string }
   plans?: { type?: string; licenseKey?: string; maxUsers?: number }[]
-  loginIds?: { email: string; licenseKey?: string; prompts?: HistoryEntry[] }[]
+  loginIds?: LicenseSeat[]
   [key: string]: unknown
 }
 
@@ -214,7 +215,32 @@ export async function addLicenseSeat(
   await patchDocument(
     `users/${docId}`,
     {
-      loginIds: [...seats, { email: normalized, licenseKey, plan: plan?.type ?? '' }],
+      loginIds: [
+        ...seats,
+        { email: normalized, licenseKey, plan: plan?.type ?? '', activate: true },
+      ],
+    },
+    await authToken(),
+  )
+  return readLicenseState(docId)
+}
+
+export async function setSeatActive(
+  docId: string,
+  email: string,
+  activate: boolean,
+): Promise<LicenseState> {
+  const doc = await getUserDoc(docId)
+  if (!doc) throw new Error('User document not found')
+
+  await patchDocument(
+    `users/${docId}`,
+    {
+      loginIds: (doc.loginIds ?? []).map((s) =>
+        s.email?.toLowerCase() === email.trim().toLowerCase()
+          ? { ...s, activate }
+          : s,
+      ),
     },
     await authToken(),
   )

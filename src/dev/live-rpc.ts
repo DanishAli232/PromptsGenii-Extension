@@ -235,6 +235,23 @@ export async function liveRpc(method: string, params: any): Promise<unknown> {
       }
     }
 
+    case 'settings.setDefaultKey':
+      return null
+    case 'notify.user':
+    case 'notify.admin':
+    case 'magazine.deleteImage':
+      // No-ops in dev: these hit prompts-server, not Firebase.
+      return null
+    case 'license.setSeatActive':
+    case 'license.addSeat':
+    case 'license.removeSeat': {
+      const doc = (await get(`users/${userDocId}`)) ?? {}
+      return {
+        plans: ((doc.plans as any[]) ?? []).filter((p) => p?.type !== 'T1'),
+        seats: (doc.loginIds as any[]) ?? [],
+      }
+    }
+
     case 'ui.toggleActiveTab':
       return { delivered: true }
     default:

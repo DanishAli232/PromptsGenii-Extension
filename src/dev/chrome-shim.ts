@@ -2,7 +2,8 @@
  * Minimal chrome.* stand-in so the content-script UI can be developed in a
  * plain browser tab with hot reload. Dev only — never part of a build.
  */
-import { MAGAZINES, PROMPTS } from './fixtures'
+import { LICENSE_STATE } from './fixtures'
+import { liveApi } from './live-api'
 import { liveRpc } from './live-rpc'
 
 type Listener = (...args: unknown[]) => void
@@ -14,15 +15,36 @@ type Listener = (...args: unknown[]) => void
 async function mockRpc(method: string, params: unknown): Promise<unknown> {
   switch (method) {
     case 'prompts.list':
-      return { prompts: PROMPTS, promptscounts: 7 }
-    case 'prompts.search': {
-      const q = (params as { query: string }).query.toLowerCase()
-      return PROMPTS.filter((p) => p.prompt.toLowerCase().includes(q))
-    }
+    case 'prompts.search':
     case 'magazines.list':
-      return MAGAZINES
+    case 'tags.list':
+      return liveApi(method, params)
+    // The dev account has no `plans` field, so the real call returns an empty
+    // state. Fixture data here exercises the seat table itself.
+    case 'license.state':
+      return LICENSE_STATE
+    case 'license.addSeat':
+      LICENSE_STATE.seats.push({
+        email: (params as { email: string }).email,
+        licenseKey: (params as { licenseKey: string }).licenseKey,
+        plan: 'Team',
+        activate: true,
+      })
+      return LICENSE_STATE
+    case 'license.removeSeat': {
+      const e = (params as { email: string }).email
+      LICENSE_STATE.seats = LICENSE_STATE.seats.filter((s) => s.email !== e)
+      return LICENSE_STATE
+    }
+    case 'license.setSeatActive': {
+      const { email: e, activate } = params as { email: string; activate: boolean }
+      LICENSE_STATE.seats = LICENSE_STATE.seats.map((s) =>
+        s.email === e ? { ...s, activate } : s,
+      )
+      return LICENSE_STATE
+    }
     case 'config.get':
-      return { serverUrl: 'https://example.invalid' }
+      return { serverUrl: 'https://prompts-server.vercel.app' }
     case 'ai.enhance':
       return {
         prompt:

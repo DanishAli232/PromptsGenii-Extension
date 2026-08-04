@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Search, Settings, X } from 'lucide-react'
 import { PromptCard } from './PromptCard'
+import { TagCloud } from './TagCloud'
 import { PromptDetail } from './PromptDetail'
 import { LicenseManager } from './LicenseManager'
 import { Pagination } from '@/components/ui/pagination'
 import { Spinner } from '@/components/ui/spinner'
 import { rpc } from '@/lib/rpc'
 import { cn } from '@/lib/utils'
-import type { MagazineRecord, PromptRecord } from '@/lib/api-types'
+import type { MagazineRecord, PromptRecord, TagRecord } from '@/lib/api-types'
 
 type LibraryTab = 'prompts' | 'magazines' | 'saved'
 
@@ -37,8 +38,11 @@ export function NewTab() {
 
   const [prompts, setPrompts] = useState<PromptRecord[]>([])
   const [pageCount, setPageCount] = useState(1)
-  const [page, setPage] = useState(0)
+  // 1-based: the API rejects skip: 0.
+  const [page, setPage] = useState(1)
   const [magazines, setMagazines] = useState<MagazineRecord[]>([])
+  const [tags, setTags] = useState<TagRecord[]>([])
+  const [activeTag, setActiveTag] = useState('')
   const [saved, setSaved] = useState<PromptRecord[]>([])
 
   const [loading, setLoading] = useState(true)
@@ -83,6 +87,13 @@ export function NewTab() {
     void load()
   }, [load, tab])
 
+  // The tag cloud sits above the grid on the Prompts tab, as in v1.
+  useEffect(() => {
+    void rpc('tags.list')
+      .then(setTags)
+      .catch(() => setTags([]))
+  }, [])
+
   const savedIds = useMemo(
     () => new Set(saved.map((s) => s._id ?? s.url ?? '')),
     [saved],
@@ -106,59 +117,24 @@ export function NewTab() {
 
   return (
     <main className="min-h-screen">
-      <header className="mx-auto flex max-w-6xl flex-col items-center px-8 pt-8">
+      <header className="sticky top-0 z-20 flex items-center justify-between gap-6 border-b border-[#2B2D3B] bg-primary/95 px-8 py-3 backdrop-blur">
         <img
           src="/brand/wordmark.png"
           alt="PromptsGenii"
-          className="h-10 w-auto object-contain"
+          className="h-8 w-auto shrink-0 object-contain object-left"
         />
 
-        <form
-          className="relative mt-6 w-full max-w-[375px]"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setPage(0)
-            setQuery(search.trim())
-          }}
-        >
-          <Search
-            size={17}
-            className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-fg-muted"
-          />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search prompts…"
-            aria-label="Search prompts"
-            className="h-[45px] w-full rounded-[10px] border border-transparent bg-[rgb(33_35_48_/_54%)] pr-10 pl-11 text-[15px] text-fg outline-none placeholder:text-fg-muted focus-visible:border-magic-bright"
-          />
-          {search && (
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('')
-                setQuery('')
-                setPage(0)
-              }}
-              aria-label="Clear search"
-              className="absolute top-1/2 right-3 grid size-6 -translate-y-1/2 cursor-pointer place-items-center rounded text-fg-muted transition-colors hover:text-fg"
-            >
-              <X size={15} />
-            </button>
-          )}
-        </form>
-
-        <nav className="mt-7 flex gap-12">
+        <nav className="flex gap-12">
           {TABS.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => {
                 setTab(t.id)
-                setPage(0)
+                setPage(1)
               }}
               className={cn(
-                'cursor-pointer border-b pb-1 text-[15px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-magic-bright',
+                'cursor-pointer border-b pb-1 text-[17px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-magic-bright',
                 tab === t.id
                   ? 'border-magic-bright text-magic-bright'
                   : 'border-transparent text-fg hover:text-magic-bright',
@@ -166,24 +142,61 @@ export function NewTab() {
             >
               {t.label}
               {t.id === 'saved' && saved.length > 0 && (
-                <span className="ml-1.5 text-[11px] text-fg-muted">{saved.length}</span>
+                <span className="ml-1.5 text-[12px] text-fg-muted">{saved.length}</span>
               )}
             </button>
           ))}
         </nav>
 
-        <button
-          type="button"
-          onClick={() => void rpc('ui.openOptions')}
-          aria-label="Settings"
-          title="Settings"
-          className="absolute top-8 right-8 grid size-9 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-tabs1 hover:text-fg outline-none focus-visible:ring-2 focus-visible:ring-magic-bright"
-        >
-          <Settings size={17} />
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="relative hidden lg:block">
+            <Search
+              size={15}
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted"
+            />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  setPage(1)
+                  setQuery(search.trim())
+                }
+              }}
+              placeholder="Search prompts…"
+              aria-label="Search prompts"
+              className="h-9 w-[240px] rounded-lg border border-transparent bg-[rgb(33_35_48_/_54%)] pr-8 pl-9 text-[13px] text-fg outline-none placeholder:text-fg-muted focus-visible:border-magic-bright"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSearch('')
+                  setQuery('')
+                  setActiveTag('')
+                  setPage(1)
+                }}
+                aria-label="Clear search"
+                className="absolute top-1/2 right-2 grid size-5 -translate-y-1/2 cursor-pointer place-items-center rounded text-fg-muted transition-colors hover:text-fg"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => void rpc('ui.openOptions')}
+            aria-label="Settings"
+            title="Settings"
+            className="grid size-9 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-tabs1 hover:text-fg outline-none focus-visible:ring-2 focus-visible:ring-magic-bright"
+          >
+            <Settings size={17} />
+          </button>
+        </div>
       </header>
 
-      <div className="mx-auto max-w-6xl px-8 pt-8">
+      <div className="mx-auto max-w-[1600px] px-8 pt-6">
         {loading && (
           <div className="flex justify-center py-24">
             <Spinner size={26} />
@@ -210,10 +223,20 @@ export function NewTab() {
                 key={m._id ?? i}
                 className="overflow-hidden rounded-xl border border-line bg-tabs1"
               >
-                {m.images?.[0] && (
-                  <img src={m.images[0]} alt="" loading="lazy" className="w-full object-cover" />
+                {m.frontimage && (
+                  <img
+                    src={m.frontimage}
+                    alt=""
+                    loading="lazy"
+                    className="aspect-[3/4] w-full object-cover"
+                  />
                 )}
-                <h3 className="truncate px-3 py-2 text-[13px]">{m.title}</h3>
+                <h3 className="truncate px-3 py-2 text-[13px]">
+                  {m.magazinename}
+                </h3>
+                <p className="px-3 pb-2 text-[11px] text-fg-muted">
+                  {m.images?.length ?? 0} prompts
+                </p>
               </article>
             ))}
             {magazines.length === 0 && (
@@ -221,6 +244,26 @@ export function NewTab() {
                 No magazines yet.
               </p>
             )}
+          </div>
+        )}
+
+        {tab === 'prompts' && !error && (
+          <TagCloud
+            tags={tags}
+            active={activeTag}
+            onSelect={(name) => {
+              const next = activeTag === name ? '' : name
+              setActiveTag(next)
+              setSearch(next)
+              setQuery(next)
+              setPage(1)
+            }}
+          />
+        )}
+
+        {tab === 'prompts' && !query && !loading && !error && (
+          <div className="mb-4 flex justify-end">
+            <Pagination page={page} pageCount={pageCount} onChange={setPage} />
           </div>
         )}
 
@@ -235,7 +278,7 @@ export function NewTab() {
                     : 'No prompts yet.'}
               </p>
             ) : (
-              <div className="columns-2 gap-3 md:columns-3 lg:columns-4">
+              <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                 {visible.map((record, i) => (
                   <PromptCard
                     key={record._id ?? `${record.url}-${i}`}
@@ -248,9 +291,7 @@ export function NewTab() {
               </div>
             )}
 
-            {tab === 'prompts' && !query && (
-              <Pagination page={page} pageCount={pageCount} onChange={setPage} />
-            )}
+
           </>
         )}
       </div>
