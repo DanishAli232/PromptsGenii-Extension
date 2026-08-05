@@ -3,14 +3,162 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { loadFonts } from './fonts'
 import { getSettings } from '@/lib/storage'
-// `?inline` hands us the compiled Tailwind output as a string instead of
-// emitting a <link>. Nothing is ever added to the page's own stylesheets.
 import css from './content.css?inline'
+
+// ── Google Image Hover Button ─────────────────────────────────────────────
+(function initHoverButton() {
+  if (!window.location.hostname.includes('google.')) return
+  
+  const BUTTON_CLASS = 'pg-hover-prompt-btn'
+
+  if (document.getElementById('pg-hover-styles')) return
+
+  const styles = `
+    .${BUTTON_CLASS} {
+      position: fixed !important;
+      z-index: 2147483647 !important;
+      background: linear-gradient(135deg, #7269FF 0%, #5B4FCF 100%) !important;
+      color: white !important;
+      border: none !important;
+      border-radius: 6px !important;
+      padding: 6px 14px !important;
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      cursor: pointer !important;
+      box-shadow: 0 4px 12px rgba(114, 105, 255, 0.4) !important;
+      transition: all 0.2s ease !important;
+      pointer-events: auto !important;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      letter-spacing: 0.3px !important;
+      white-space: nowrap !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+    }
+    .${BUTTON_CLASS}:hover {
+      transform: translateY(-1px) !important;
+      box-shadow: 0 6px 16px rgba(114, 105, 255, 0.5) !important;
+      background: linear-gradient(135deg, #7B72FF 0%, #6658D9 100%) !important;
+    }
+  `
+
+  const styleSheet = document.createElement('style')
+  styleSheet.id = 'pg-hover-styles'
+  styleSheet.textContent = styles
+  document.head.appendChild(styleSheet)
+
+  let currentImage: HTMLImageElement | null = null
+  let hoverButton: HTMLButtonElement | null = null
+  let hideTimeout: ReturnType<typeof setTimeout> | null = null
+  let isOverButton = false
+
+  function createButton(): HTMLButtonElement {
+    if (hoverButton) return hoverButton
+    const button = document.createElement('button')
+    button.className = BUTTON_CLASS
+    button.textContent = 'Prompt'
+    button.addEventListener('click', handleClick, true)
+    button.addEventListener('mouseenter', () => {
+      isOverButton = true
+      if (hideTimeout) { clearTimeout(hideTimeout); hideTimeout = null }
+    })
+    button.addEventListener('mouseleave', () => { isOverButton = false; scheduleHide() })
+    return button
+  }
+
+  function positionButton(button: HTMLButtonElement, img: HTMLImageElement) {
+    const rect = img.getBoundingClientRect()
+    button.style.top = `${rect.top + 8}px`
+    button.style.left = `${rect.right - (button.offsetWidth || 70) - 8}px`
+  }
+
+  function getImageUrl(img: HTMLImageElement): string | null {
+    const sources = [img.getAttribute('data-src'), img.src, img.getAttribute('data-iurl')]
+    for (const src of sources) {
+      if (src && src.startsWith('http') && !src.includes('data:image')) return src
+    }
+    const parentLink = img.closest('a')
+    if (parentLink) {
+      const href = parentLink.getAttribute('href')
+      if (href) {
+        try {
+          const imgurl = new URLSearchParams(href.split('?')[1]).get('imgurl')
+          if (imgurl) return imgurl
+        } catch { /* ignore */ }
+      }
+    }
+    return img.src || null
+  }
+
+  async function handleClick(e: MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    e.stopImmediatePropagation()
+    
+    if (!currentImage) return
+    
+    const imageUrl = getImageUrl(currentImage)
+    if (imageUrl) {
+      window.dispatchEvent(new CustomEvent('promptsgenii:open-image', {
+        detail: { imageUrl, generate: true }
+      }))
+      removeButton()
+    }
+  }
+
+  function scheduleHide() {
+    if (hideTimeout) clearTimeout(hideTimeout)
+    hideTimeout = setTimeout(() => { if (!isOverButton) removeButton() }, 200)
+  }
+
+  function removeButton() {
+    if (hoverButton?.parentNode) hoverButton.remove()
+    hoverButton = null
+    currentImage = null
+    isOverButton = false
+  }
+
+  function isGoodImage(el: HTMLElement): el is HTMLImageElement {
+    if (el.tagName !== 'IMG') return false
+    const rect = el.getBoundingClientRect()
+    return rect.width > 80 && rect.height > 80 && rect.top < window.innerHeight && rect.bottom > 0
+  }
+
+  function showButton(img: HTMLImageElement) {
+    if (!img || img === currentImage) return
+    removeButton()
+    currentImage = img
+    hoverButton = createButton()
+    document.body.appendChild(hoverButton)
+    positionButton(hoverButton, img)
+  }
+
+  let debounce: ReturnType<typeof setTimeout> | null = null
+  document.addEventListener('mouseover', (e) => {
+    const target = e.target as HTMLElement
+    if (isGoodImage(target)) {
+      if (debounce) clearTimeout(debounce)
+      debounce = setTimeout(() => showButton(target), 50)
+    }
+  }, true)
+
+  document.addEventListener('mouseout', (e) => {
+    const target = e.target as HTMLElement
+    if (target === currentImage) scheduleHide()
+  }, true)
+
+  window.addEventListener('scroll', () => {
+    if (hoverButton && currentImage && document.body.contains(currentImage)) {
+      positionButton(hoverButton, currentImage)
+    }
+  }, true)
+
+  window.addEventListener('resize', removeButton, true)
+})()
+// ── End Google Hover Button ────────────────────────────────────────────────
 
 const HOST_ID = 'promptsgenii-root'
 const MOUNT_FLAG = '__promptsgenii_mounted__'
 
-/** Layout-critical styles, forced past any `!important` rule on the page. */
 const HOST_STYLE: Record<string, string> = {
   position: 'fixed',
   top: '0',
@@ -20,12 +168,9 @@ const HOST_STYLE: Record<string, string> = {
   margin: '0',
   padding: '0',
   border: '0',
-  // One below the 32-bit max, leaving room for a page that pins itself to the top.
   'z-index': '2147483646',
   'pointer-events': 'none',
   'color-scheme': 'normal',
-  // Own stacking context. Deliberately NOT `contain`, which would turn the host
-  // into the containing block for our position: fixed children.
   isolation: 'isolate',
 }
 
@@ -36,16 +181,13 @@ function applyHostStyle(host: HTMLElement) {
 }
 
 function attachStyles(shadow: ShadowRoot) {
-  // Constructable stylesheets keep the DOM clean and parse once per document.
   if ('adoptedStyleSheets' in Document.prototype) {
     try {
       const sheet = new CSSStyleSheet()
       sheet.replaceSync(css)
       shadow.adoptedStyleSheets = [sheet]
       return
-    } catch {
-      // Fall through — some engines reject replaceSync on exotic pages.
-    }
+    } catch { /* fall through */ }
   }
   const style = document.createElement('style')
   style.textContent = css
@@ -53,7 +195,6 @@ function attachStyles(shadow: ShadowRoot) {
 }
 
 function mount() {
-  // Must happen against the document, not the shadow root — see fonts.ts
   loadFonts()
 
   const host = document.createElement('div')
@@ -61,8 +202,6 @@ function mount() {
   host.setAttribute('data-extension', 'promptsgenii')
   applyHostStyle(host)
 
-  // `open` rather than `closed`: the UI stays inspectable in DevTools, and a
-  // closed root buys no real protection from a page that wants to interfere.
   const shadow = host.attachShadow({ mode: 'open' })
   attachStyles(shadow)
 
@@ -70,8 +209,6 @@ function mount() {
   container.id = 'pg-root'
   shadow.appendChild(container)
 
-  // Mounted on <html>, not <body>: SPAs that replace the whole body cannot
-  // take our UI with them, and we work before body exists.
   document.documentElement.appendChild(host)
 
   createRoot(container).render(
@@ -80,7 +217,6 @@ function mount() {
     </StrictMode>,
   )
 
-  // Some sites sweep unknown top-level nodes. Put ours back if that happens.
   const observer = new MutationObserver(() => {
     if (!host.isConnected) {
       document.documentElement.appendChild(host)
@@ -91,16 +227,13 @@ function mount() {
 }
 
 async function boot() {
-  // Top frame only — one launcher per tab, never one per ad iframe.
   if (window.top !== window.self) return
   if (Reflect.get(window, MOUNT_FLAG)) return
   if (document.getElementById(HOST_ID)) return
-
-  // Not a real document (PDF viewer, plain XML, image tabs).
   if (!document.documentElement || document.contentType !== 'text/html') return
 
   const { blocklist } = await getSettings()
-  if (blocklist.some((h) => h && location.hostname.endsWith(h.trim()))) return
+  if (blocklist.some((h: string) => h && location.hostname.endsWith(h.trim()))) return
 
   Reflect.set(window, MOUNT_FLAG, true)
   mount()

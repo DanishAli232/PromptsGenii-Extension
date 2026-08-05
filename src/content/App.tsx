@@ -29,14 +29,10 @@ export function App() {
   const [customBox, setCustomBox] = useState<
     { image?: string; autoRun: boolean } | undefined
   >()
-  /** Full-tab capture awaiting drag-to-select, set by the Snapshot menu item. */
   const [snapshotImage, setSnapshotImage] = useState<string | undefined>()
-  /** A prompt handed back from the Custom box, forwarded into the composer. */
   const [injectedPrompt, setInjectedPrompt] = useState<string | undefined>()
-  /** Bumped to ask the sidebar to show the API-key screen. */
   const [openApiKeys, setOpenApiKeys] = useState(0)
 
-  // ── Boot: hydrate from storage before painting anything ──────────────────
   useEffect(() => {
     let alive = true
     void Promise.all([getSettings(), getOpenState()]).then(([s, o]) => {
@@ -50,7 +46,6 @@ export function App() {
     }
   }, [])
 
-  // ── Stay in sync with the options page, the popup and other tabs ─────────
   useEffect(() => {
     const offSettings = onSettingsChanged(setLocalSettings)
     const offOpen = onOpenStateChanged(setOpen)
@@ -68,7 +63,6 @@ export function App() {
     })
   }, [])
 
-  // ── Commands from the toolbar popup, shortcut and context menus ──────────
   useEffect(() => {
     const listener = (msg: TabMessage, _s: unknown, respond: (r: unknown) => void) => {
       switch (msg.type) {
@@ -79,20 +73,15 @@ export function App() {
           toggle(msg.open)
           break
         case 'START_SNAPSHOT':
-          // Show the drag-to-select overlay over the full-tab capture the
-          // background already took. Nothing opens yet — that happens once
-          // the user finishes dragging (see onSnapshotSelect below).
           setSnapshotImage(msg.fullImage)
           break
         case 'OPEN_TAB':
           if (msg.custom || msg.upload) {
-            // "Custom" / "Upload an image" open the ask-about-an-image panel.
             setCustomBox({
               image: msg.upload ? undefined : msg.imageUrl,
               autoRun: false,
             })
           } else if (msg.imageUrl) {
-            // "Get prompt from image" describes it straight away.
             setCustomBox({ image: msg.imageUrl, autoRun: Boolean(msg.generate) })
           }
           toggle(true)
@@ -107,7 +96,6 @@ export function App() {
     return () => chrome.runtime.onMessage.removeListener(listener)
   }, [toggle])
 
-  // ── Esc closes. Capture phase, so pages that swallow keydown still lose ──
   useEffect(() => {
     if (!open) return
     const onKey = (e: KeyboardEvent) => {
@@ -120,9 +108,19 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [open, toggle])
 
-  // ── Keep the panel inside the viewport ──────────────────────────────────
-  // A width saved on a wide monitor must not spill off a narrow one, which is
-  // what made the panel look broken on smaller screens.
+  // ── Listen for Google image hover button clicks ─────────────────────────
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const { imageUrl, generate } = (e as CustomEvent).detail
+      if (imageUrl) {
+        setCustomBox({ image: imageUrl, autoRun: Boolean(generate) })
+        toggle(true)
+      }
+    }
+    window.addEventListener('promptsgenii:open-image', handler)
+    return () => window.removeEventListener('promptsgenii:open-image', handler)
+  }, [toggle])
+
   const [viewport, setViewport] = useState(() => window.innerWidth)
   useEffect(() => {
     const onResize = () => setViewport(window.innerWidth)
@@ -132,7 +130,6 @@ export function App() {
 
   if (!ready) return null
 
-  // Leave a sliver of page visible so the panel never covers the whole tab.
   const roomy = Math.max(280, viewport - 40)
   const width = Math.min(
     MAX_WIDTH,
@@ -161,12 +158,6 @@ export function App() {
         />
       </SidebarPanel>
 
-      {/*
-        Rendered as a sibling of the panel, never inside it. The panel carries a
-        `transform`, which makes it the containing block for position: fixed
-        descendants — a dialog nested inside would centre itself on the 480px
-        panel rather than the page.
-      */}
       {customBox && (
         <CustomAIBox
           initialImage={customBox.image}
@@ -185,8 +176,6 @@ export function App() {
           fullImage={snapshotImage}
           onSelect={(cropped) => {
             setSnapshotImage(undefined)
-            // Same entry point as "Get prompt from image" — the crop just
-            // stands in for a clicked <img>'s src.
             setCustomBox({ image: cropped, autoRun: true })
             toggle(true)
           }}
