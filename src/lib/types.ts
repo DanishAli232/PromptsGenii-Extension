@@ -42,6 +42,11 @@ export type TabMessage =
       /** Open the ask-about-an-image panel. */
       custom?: boolean
     }
+  | {
+      type: 'START_SNAPSHOT'
+      /** Full-tab capture from captureVisibleTab, awaiting drag-to-select. */
+      fullImage: string
+    }
   | { type: 'PING' }
 
 export const STORAGE_KEYS = {

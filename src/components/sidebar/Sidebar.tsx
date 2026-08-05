@@ -319,7 +319,7 @@ export function Sidebar({
       <div className="px-3 pt-2">
         {/* v1: 30px tall, 5px radius, #ffffff12 border, magnifier inset 4px */}
         <div className="relative flex h-[30px] items-center rounded-[5px] border border-white/[0.07] bg-search focus-within:border-[#7269FF]">
-          <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-textcolor">
+          <span className="pointer-events-none absolute top-[26%] left-2 -translate-y-1/2 text-textcolor">
             {searchSvg}
           </span>
           <input

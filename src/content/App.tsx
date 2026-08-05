@@ -3,6 +3,7 @@ import { LauncherButton } from '@/components/LauncherButton'
 import { SidebarPanel } from '@/components/SidebarPanel'
 import { Sidebar } from '@/components/sidebar/Sidebar'
 import { CustomAIBox } from '@/components/sidebar/CustomAIBox'
+import { SnapshotSelector } from '@/components/Snapshotselector'
 import {
   getOpenState,
   getSettings,
@@ -28,6 +29,8 @@ export function App() {
   const [customBox, setCustomBox] = useState<
     { image?: string; autoRun: boolean } | undefined
   >()
+  /** Full-tab capture awaiting drag-to-select, set by the Snapshot menu item. */
+  const [snapshotImage, setSnapshotImage] = useState<string | undefined>()
   /** A prompt handed back from the Custom box, forwarded into the composer. */
   const [injectedPrompt, setInjectedPrompt] = useState<string | undefined>()
   /** Bumped to ask the sidebar to show the API-key screen. */
@@ -75,6 +78,12 @@ export function App() {
         case 'SET_SIDEBAR':
           toggle(msg.open)
           break
+        case 'START_SNAPSHOT':
+          // Show the drag-to-select overlay over the full-tab capture the
+          // background already took. Nothing opens yet — that happens once
+          // the user finishes dragging (see onSnapshotSelect below).
+          setSnapshotImage(msg.fullImage)
+          break
         case 'OPEN_TAB':
           if (msg.custom || msg.upload) {
             // "Custom" / "Upload an image" open the ask-about-an-image panel.
@@ -120,7 +129,6 @@ export function App() {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-
 
   if (!ready) return null
 
@@ -169,6 +177,20 @@ export function App() {
             setCustomBox(undefined)
             setOpenApiKeys((n) => n + 1)
           }}
+        />
+      )}
+
+      {snapshotImage && (
+        <SnapshotSelector
+          fullImage={snapshotImage}
+          onSelect={(cropped) => {
+            setSnapshotImage(undefined)
+            // Same entry point as "Get prompt from image" — the crop just
+            // stands in for a clicked <img>'s src.
+            setCustomBox({ image: cropped, autoRun: true })
+            toggle(true)
+          }}
+          onCancel={() => setSnapshotImage(undefined)}
         />
       )}
 
