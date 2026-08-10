@@ -188,7 +188,7 @@ export function TemplateGrid({
             aria-pressed={idx === mainIdx}
             onClick={() => setMainIdx(idx)}
             className={cn(
-              'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-all',
+              'cursor-pointer rounded-[7px] border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-all',
               'outline-none focus-visible:ring-2 focus-visible:ring-ring',
               idx === mainIdx
                 ? 'border-transparent bg-[image:var(--pg-gradient)] text-white shadow-[0_0_10px_-2px_rgba(120,86,217,0.65)]'
@@ -208,7 +208,7 @@ export function TemplateGrid({
             aria-pressed={idx === subIdx}
             onClick={() => setSubIdx(idx)}
             className={cn(
-              'flex h-[22px] cursor-pointer items-center justify-center rounded-full px-2.5',
+              'flex h-[22px] cursor-pointer items-center justify-center rounded-[7px] px-2.5',
               'text-[10px] font-medium tracking-[0.5px] transition-colors',
               'outline-none focus-visible:ring-2 focus-visible:ring-ring',
               idx === subIdx

@@ -5,39 +5,79 @@ import { loadFonts } from './fonts'
 import { getSettings } from '@/lib/storage'
 import css from './content.css?inline'
 
-// ── Google Image Hover Button ─────────────────────────────────────────────
-(function initHoverButton() {
+// ── Google Image Hover Buttons ────────────────────────────────────────────
+(function initHoverButtons() {
   if (!window.location.hostname.includes('google.')) return
-  
-  const BUTTON_CLASS = 'pg-hover-prompt-btn'
+
+  console.log('[PG][content] hover-button init running on', window.location.hostname)
+
+  const GROUP_CLASS = 'pg-hover-btn-group'
+  const BTN_CLASS = 'pg-hover-btn'
 
   if (document.getElementById('pg-hover-styles')) return
 
+  const SPARKLE_ICON =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="currentColor"/></svg>'
+  const CAMERA_ICON =
+    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M4 8a2 2 0 0 1 2-2h1.2l.8-1.5A2 2 0 0 1 9.8 3.5h4.4a2 2 0 0 1 1.8 1L16.8 6H18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg>'
+
   const styles = `
-    .${BUTTON_CLASS} {
+    .${GROUP_CLASS} {
       position: fixed !important;
       z-index: 2147483647 !important;
-      background: linear-gradient(135deg, #7269FF 0%, #5B4FCF 100%) !important;
-      color: white !important;
-      border: none !important;
-      border-radius: 6px !important;
-      padding: 6px 14px !important;
-      font-size: 13px !important;
-      font-weight: 600 !important;
-      cursor: pointer !important;
-      box-shadow: 0 4px 12px rgba(114, 105, 255, 0.4) !important;
-      transition: all 0.2s ease !important;
+      display: flex !important;
+      gap: 6px !important;
+      pointer-events: none !important;
+    }
+    .${BTN_CLASS} {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
       pointer-events: auto !important;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
-      letter-spacing: 0.3px !important;
+      background: rgba(20, 20, 28, 0.72) !important;
+      backdrop-filter: blur(14px) saturate(160%) !important;
+      -webkit-backdrop-filter: blur(14px) saturate(160%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.12) !important;
+      color: #f2f1f7 !important;
+      border-radius: 999px !important;
+      padding: 5px 12px 5px 6px !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
+      letter-spacing: 0.2px !important;
+      cursor: pointer !important;
       white-space: nowrap !important;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+      box-shadow: 0 4px 18px -4px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease !important;
       opacity: 1 !important;
       visibility: visible !important;
     }
-    .${BUTTON_CLASS}:hover {
-      transform: translateY(-1px) !important;
-      box-shadow: 0 6px 16px rgba(114, 105, 255, 0.5) !important;
-      background: linear-gradient(135deg, #7B72FF 0%, #6658D9 100%) !important;
+    .${BTN_CLASS}:hover {
+      transform: translateY(-1.5px) !important;
+      border-color: rgba(255, 255, 255, 0.22) !important;
+    }
+    .${BTN_CLASS} .pg-icon-badge {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      width: 20px !important;
+      height: 20px !important;
+      border-radius: 999px !important;
+      flex-shrink: 0 !important;
+    }
+    .pg-btn-prompt:hover {
+      box-shadow: 0 6px 22px -4px rgba(114, 105, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    }
+    .pg-btn-prompt .pg-icon-badge {
+      background: linear-gradient(135deg, #7269FF 0%, #5B4FCF 100%) !important;
+      color: #fff !important;
+    }
+    .pg-btn-snapshot:hover {
+      box-shadow: 0 6px 22px -4px rgba(255, 158, 92, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+    }
+    .pg-btn-snapshot .pg-icon-badge {
+      background: linear-gradient(135deg, #FF9E5C 0%, #E0703A 100%) !important;
+      color: #fff !important;
     }
   `
 
@@ -47,28 +87,47 @@ import css from './content.css?inline'
   document.head.appendChild(styleSheet)
 
   let currentImage: HTMLImageElement | null = null
-  let hoverButton: HTMLButtonElement | null = null
+  let buttonGroup: HTMLDivElement | null = null
   let hideTimeout: ReturnType<typeof setTimeout> | null = null
-  let isOverButton = false
+  let isOverButtons = false
 
-  function createButton(): HTMLButtonElement {
-    if (hoverButton) return hoverButton
+  function makeButton(
+    extraClass: string,
+    icon: string,
+    label: string,
+    onClick: (e: MouseEvent) => void,
+  ): HTMLButtonElement {
     const button = document.createElement('button')
-    button.className = BUTTON_CLASS
-    button.textContent = 'Prompt'
-    button.addEventListener('click', handleClick, true)
+    button.className = `${BTN_CLASS} ${extraClass}`
+    button.innerHTML = `<span class="pg-icon-badge">${icon}</span>${label}`
+    button.addEventListener('click', onClick, true)
     button.addEventListener('mouseenter', () => {
-      isOverButton = true
+      isOverButtons = true
       if (hideTimeout) { clearTimeout(hideTimeout); hideTimeout = null }
     })
-    button.addEventListener('mouseleave', () => { isOverButton = false; scheduleHide() })
+    button.addEventListener('mouseleave', () => { isOverButtons = false; scheduleHide() })
     return button
   }
 
-  function positionButton(button: HTMLButtonElement, img: HTMLImageElement) {
+  function createGroup(): HTMLDivElement {
+    if (buttonGroup) return buttonGroup
+
+    const group = document.createElement('div')
+    group.className = GROUP_CLASS
+
+    const promptBtn = makeButton('pg-btn-prompt', SPARKLE_ICON, 'Prompt', handlePromptClick)
+    const snapshotBtn = makeButton('pg-btn-snapshot', CAMERA_ICON, 'Snapshot', handleSnapshotClick)
+
+    group.appendChild(promptBtn)
+    group.appendChild(snapshotBtn)
+    return group
+  }
+
+  function positionGroup(group: HTMLDivElement, img: HTMLImageElement) {
     const rect = img.getBoundingClientRect()
-    button.style.top = `${rect.top + 8}px`
-    button.style.left = `${rect.right - (button.offsetWidth || 70) - 8}px`
+    const width = group.offsetWidth || 190
+    group.style.top = `${rect.top + 8}px`
+    group.style.left = `${rect.right - width - 8}px`
   }
 
   function getImageUrl(img: HTMLImageElement): string | null {
@@ -89,32 +148,51 @@ import css from './content.css?inline'
     return img.src || null
   }
 
-  async function handleClick(e: MouseEvent) {
+  function handlePromptClick(e: MouseEvent) {
     e.preventDefault()
     e.stopPropagation()
     e.stopImmediatePropagation()
-    
+
     if (!currentImage) return
-    
+
     const imageUrl = getImageUrl(currentImage)
     if (imageUrl) {
       window.dispatchEvent(new CustomEvent('promptsgenii:open-image', {
         detail: { imageUrl, generate: true }
       }))
-      removeButton()
+      removeGroup()
     }
+  }
+
+  function handleSnapshotClick(e: MouseEvent) {
+    e.preventDefault()
+    e.stopPropagation()
+    e.stopImmediatePropagation()
+
+    // Hide the buttons first and wait for the browser to actually repaint
+    // without them before asking the background to capture — otherwise the
+    // capture can win the race and still show the buttons, since removing
+    // a DOM node doesn't guarantee the next paint has happened yet.
+    removeGroup()
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        chrome.runtime.sendMessage({ type: 'REQUEST_SNAPSHOT' }).catch(() => {
+          /* worker asleep or extension reloaded — nothing to relay to here */
+        })
+      })
+    })
   }
 
   function scheduleHide() {
     if (hideTimeout) clearTimeout(hideTimeout)
-    hideTimeout = setTimeout(() => { if (!isOverButton) removeButton() }, 200)
+    hideTimeout = setTimeout(() => { if (!isOverButtons) removeGroup() }, 200)
   }
 
-  function removeButton() {
-    if (hoverButton?.parentNode) hoverButton.remove()
-    hoverButton = null
+  function removeGroup() {
+    if (buttonGroup?.parentNode) buttonGroup.remove()
+    buttonGroup = null
     currentImage = null
-    isOverButton = false
+    isOverButtons = false
   }
 
   function isGoodImage(el: HTMLElement): el is HTMLImageElement {
@@ -123,13 +201,13 @@ import css from './content.css?inline'
     return rect.width > 80 && rect.height > 80 && rect.top < window.innerHeight && rect.bottom > 0
   }
 
-  function showButton(img: HTMLImageElement) {
+  function showGroup(img: HTMLImageElement) {
     if (!img || img === currentImage) return
-    removeButton()
+    removeGroup()
     currentImage = img
-    hoverButton = createButton()
-    document.body.appendChild(hoverButton)
-    positionButton(hoverButton, img)
+    buttonGroup = createGroup()
+    document.body.appendChild(buttonGroup)
+    positionGroup(buttonGroup, img)
   }
 
   let debounce: ReturnType<typeof setTimeout> | null = null
@@ -137,7 +215,7 @@ import css from './content.css?inline'
     const target = e.target as HTMLElement
     if (isGoodImage(target)) {
       if (debounce) clearTimeout(debounce)
-      debounce = setTimeout(() => showButton(target), 50)
+      debounce = setTimeout(() => showGroup(target), 50)
     }
   }, true)
 
@@ -147,14 +225,14 @@ import css from './content.css?inline'
   }, true)
 
   window.addEventListener('scroll', () => {
-    if (hoverButton && currentImage && document.body.contains(currentImage)) {
-      positionButton(hoverButton, currentImage)
+    if (buttonGroup && currentImage && document.body.contains(currentImage)) {
+      positionGroup(buttonGroup, currentImage)
     }
   }, true)
 
-  window.addEventListener('resize', removeButton, true)
+  window.addEventListener('resize', removeGroup, true)
 })()
-// ── End Google Hover Button ────────────────────────────────────────────────
+// ── End Google Hover Buttons ───────────────────────────────────────────────
 
 const HOST_ID = 'promptsgenii-root'
 const MOUNT_FLAG = '__promptsgenii_mounted__'

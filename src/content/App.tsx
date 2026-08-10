@@ -63,8 +63,11 @@ export function App() {
     })
   }, [])
 
+  console.log('[PG][App] message listener effect mounted')
+
   useEffect(() => {
     const listener = (msg: TabMessage, _s: unknown, respond: (r: unknown) => void) => {
+      console.log('[PG][App] message received:', msg.type)
       switch (msg.type) {
         case 'TOGGLE_SIDEBAR':
           toggle()
@@ -73,6 +76,7 @@ export function App() {
           toggle(msg.open)
           break
         case 'START_SNAPSHOT':
+          console.log('[PG][App] START_SNAPSHOT, fullImage length =', msg.fullImage?.length)
           setSnapshotImage(msg.fullImage)
           break
         case 'OPEN_TAB':

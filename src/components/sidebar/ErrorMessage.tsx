@@ -1,12 +1,5 @@
-/**
- * v1's customBox/ErrorMessages: a translucent card with an x-circle, the
- * heading "Error Message", and guidance tailored to the failure.
- *
- * v1 matched on raw provider strings ("current quota", "401 Incorrect API key
- * provided", "Please pass a valid API key", "400 Invalid image"). Those still
- * arrive, so they are still recognised — but each now renders an explanation
- * of what to do rather than the provider's raw text.
- */
+import { ShieldX } from 'lucide-react'
+
 export function ErrorMessage({
   message,
   onOpenApiKeys,
@@ -17,29 +10,22 @@ export function ErrorMessage({
   const advice = adviceFor(message)
 
   return (
-    <div className="z-[100] m-[19px] flex min-w-[330px] max-w-[420px] flex-col items-center justify-center rounded-lg border border-white/5 bg-[#433e3e4a] p-3 text-center text-[15px] leading-[22px] tracking-[1px] text-white/70 backdrop-blur-[1px]">
-      <span className="text-[rgb(56,58,102)]">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="34"
-          height="34"
-          fill="currentColor"
-          viewBox="0 0 16 16"
-          aria-hidden
-        >
-          <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0M5.354 4.646a.5.5 0 1 0-.708.708L7.293 8l-2.647 2.646a.5.5 0 0 0 .708.708L8 8.707l2.646 2.647a.5.5 0 0 0 .708-.708L8.707 8l2.647-2.646a.5.5 0 0 0-.708-.708L8 7.293z" />
-        </svg>
+    <div className="z-[100] flex min-w-[330px] max-w-[420px] flex-col items-center gap-1 rounded-2xl border border-white/10 bg-white/[0.06] p-6 text-center shadow-[0_20px_60px_-15px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-2xl">
+      <span className="grid size-14 place-items-center rounded-full bg-red-500/10 ring-1 ring-red-500/30 shadow-[0_0_28px_-6px_rgba(239,68,68,0.5)]">
+        <ShieldX size={26} className="text-red-400" aria-hidden />
       </span>
 
-      <p className="p-3 text-[21px]">Error Message</p>
+      <p className="mt-3 text-[16px] font-semibold tracking-[0.2px] text-fg">
+        {advice.title}
+      </p>
 
-      <p className="m-0">{advice.text}</p>
+      <p className="text-[13px] leading-relaxed text-fg-subtle">{advice.text}</p>
 
       {advice.showKeyLink && onOpenApiKeys && (
         <button
           type="button"
           onClick={onOpenApiKeys}
-          className="mt-3 cursor-pointer rounded-md bg-magic px-3 py-1.5 text-[13px] font-medium tracking-normal text-white transition-colors hover:bg-magic/85 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="mt-4 cursor-pointer rounded-full bg-[image:var(--pg-gradient)] px-4 py-2 text-[13px] font-medium text-white shadow-[0_0_16px_-4px_rgba(120,86,217,0.7)] transition-transform outline-none hover:brightness-110 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.98]"
         >
           Open API keys
         </button>
@@ -48,17 +34,23 @@ export function ErrorMessage({
   )
 }
 
-function adviceFor(message: string): { text: string; showKeyLink: boolean } {
+function adviceFor(message: string): {
+  title: string
+  text: string
+  showKeyLink: boolean
+} {
   const m = message.toLowerCase()
 
   if (m.includes('current quota') || m.includes('rate limit') || m.includes('429')) {
     return {
+      title: 'Quota Exceeded',
       text: 'Your provider account is out of quota or is being rate limited. Check your billing, then try again.',
       showKeyLink: true,
     }
   }
   if (m.includes('400 invalid image') || m.includes('could not load that image')) {
     return {
+      title: 'Image Error',
       text: 'That image could not be read. Try uploading it directly instead of using its address.',
       showKeyLink: false,
     }
@@ -71,18 +63,20 @@ function adviceFor(message: string): { text: string; showKeyLink: boolean } {
     m.includes('401')
   ) {
     return {
+      title: 'Invalid API Key',
       text: 'That API key was rejected. Check it, or paste a new one.',
       showKeyLink: true,
     }
   }
   if (m.includes('setupkey') || m.includes('add an api key')) {
     return {
-      text: 'No API key is set up yet. Add one to start generating prompts.',
+      title: 'Configuration Error',
+      text: 'No API key is set up yet. Add one to generate prompts for this image.',
       showKeyLink: true,
     }
   }
   if (m.includes('too large')) {
-    return { text: message, showKeyLink: false }
+    return { title: 'File Too Large', text: message, showKeyLink: false }
   }
-  return { text: message, showKeyLink: false }
+  return { title: 'Something Went Wrong', text: message, showKeyLink: false }
 }

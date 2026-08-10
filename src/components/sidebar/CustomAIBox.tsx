@@ -277,19 +277,20 @@ export function CustomAIBox({
             </div>
           ) : image ? (
             <div className="flex h-full flex-col items-center justify-center gap-5">
-              {/* The image, with v1's red scanner sweeping it while busy. */}
-              <div className="relative max-h-[46vh] overflow-hidden rounded-xl">
-                <img
-                  src={image}
-                  alt=""
-                  className="max-h-[46vh] rounded-xl object-contain"
-                />
-                {busy && <span aria-hidden className="pg-scanner" />}
-              </div>
-
-              {error ? (
+              {error && !busy ? (
                 <ErrorMessage message={error} onOpenApiKeys={onOpenApiKeys} />
-              ) : answer ? (
+              ) : (
+                <div className="relative max-h-[46vh] overflow-hidden rounded-xl">
+                  <img
+                    src={image}
+                    alt=""
+                    className="max-h-[46vh] rounded-xl object-contain"
+                  />
+                  {busy && <span aria-hidden className="pg-scanner" />}
+                </div>
+              )}
+
+              {answer && !error && (
                 <div className="w-full rounded-lg border border-line bg-tabs1 p-4">
                   <p className="text-[13px] leading-relaxed whitespace-pre-wrap text-fg-subtle">
                     {answer}
@@ -315,7 +316,7 @@ export function CustomAIBox({
                     </button>
                   </div>
                 </div>
-              ) : null}
+              )}
 
               {/* v1 offered a single Reset here; asking is Enter in the field. */}
               {!busy && (
@@ -327,7 +328,7 @@ export function CustomAIBox({
                     setError(null)
                     setQuestion('')
                   }}
-                  className="cursor-pointer rounded-md bg-[rgb(56,58,102)] px-6 py-2 text-[15px] text-white transition-colors hover:bg-magic outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="cursor-pointer rounded-full border border-white/10 bg-[rgb(30,31,46)] px-7 py-2 text-[13px] font-medium text-fg transition-colors hover:border-magic/50 hover:bg-[rgb(40,41,66)] outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   Reset
                 </button>

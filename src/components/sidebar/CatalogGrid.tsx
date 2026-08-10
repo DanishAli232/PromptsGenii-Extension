@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { CatalogCard } from './CatalogCard'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
@@ -20,21 +19,6 @@ interface CatalogGridProps {
   onRetry: () => void
 }
 
-/**
- * Builds a compact page list with ellipses, e.g. for 14 pages on page 1:
- * [1, 2, 3, '…', 14]. Always keeps first, last, and a window around current.
- */
-function pageWindow(total: number, current: number): (number | '…')[] {
-  const pages = new Set([0, total - 1, current - 1, current, current + 1])
-  const sorted = [...pages].filter((p) => p >= 0 && p < total).sort((a, b) => a - b)
-  const out: (number | '…')[] = []
-  sorted.forEach((p, i) => {
-    if (i > 0 && p - (sorted[i - 1] as number) > 1) out.push('…')
-    out.push(p)
-  })
-  return out
-}
-
 export function CatalogGrid({
   groups,
   loading,
@@ -49,24 +33,15 @@ export function CatalogGrid({
   onRetry,
 }: CatalogGridProps) {
   const [activeIdx, setActiveIdx] = useState(0)
-  const [nearBottom, setNearBottom] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => setActiveIdx(0), [groups])
 
-  // Reset scroll position and re-check bottom-proximity whenever the page
-  // changes, since a short category shouldn't leave a stale "near bottom".
+  // Reset scroll position whenever the page changes
   useEffect(() => {
     const el = scrollRef.current
-    if (!el) return
-    el.scrollTop = 0
-    checkBottom(el)
+    if (el) el.scrollTop = 0
   }, [activeIdx])
-
-  function checkBottom(el: HTMLDivElement) {
-    const distance = el.scrollHeight - el.scrollTop - el.clientHeight
-    setNearBottom(distance < 48)
-  }
 
   const query = search.trim().toLowerCase()
 
@@ -158,7 +133,6 @@ export function CatalogGrid({
   }
 
   const active = groups[Math.min(activeIdx, groups.length - 1)]
-  const pages = pageWindow(groups.length, activeIdx)
 
   return (
     <>
@@ -175,7 +149,7 @@ export function CatalogGrid({
               aria-pressed={idx === activeIdx}
               onClick={() => setActiveIdx(idx)}
               className={cn(
-                'cursor-pointer rounded-[10px] border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-all',
+                'cursor-pointer rounded-[7px] border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-all',
                 'outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 idx === activeIdx
                   ? 'border-transparent bg-[image:var(--pg-gradient)] text-white shadow-[0_0_10px_-2px_rgba(120,86,217,0.65)]'
@@ -191,8 +165,7 @@ export function CatalogGrid({
       <div className="relative min-h-0 flex-1">
         <div
           ref={scrollRef}
-          onScroll={(e) => checkBottom(e.currentTarget)}
-          className="pg-scroll-hidden h-full overflow-y-auto pb-11"
+          className="pg-scroll-hidden h-full overflow-y-auto"
         >
           <div className="grid grid-cols-4 gap-1.5">
             {active.data.map((item, i) =>
@@ -200,73 +173,6 @@ export function CatalogGrid({
             )}
           </div>
         </div>
-
-        {/* {groups.length > 1 && (
-          <div
-            className={cn(
-              'pointer-events-none absolute inset-x-0 bottom-1.5 flex justify-center transition-all duration-300',
-              nearBottom
-                ? 'translate-y-0 opacity-100'
-                : 'pointer-events-none translate-y-1.5 opacity-0',
-            )}
-          >
-            <div
-              className={cn(
-                'flex items-center gap-0.5 rounded-full border border-white/10 bg-[#1a1b24]/90 p-[2px]',
-                'shadow-[0_8px_24px_-6px_rgba(0,0,0,0.6),0_0_16px_-4px_rgba(120,86,217,0.4)] backdrop-blur-xl',
-                nearBottom && 'pointer-events-auto',
-              )}
-            >
-              <button
-                type="button"
-                aria-label="Previous category"
-                disabled={activeIdx === 0}
-                onClick={() => setActiveIdx((i) => Math.max(0, i - 1))}
-                className="grid size-6 cursor-pointer place-items-center rounded-full text-textcolor transition-colors hover:bg-white/10 hover:text-fg disabled:pointer-events-none disabled:opacity-30 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <ChevronLeft size={13} />
-              </button>
-
-              {pages.map((p, i) =>
-                p === '…' ? (
-                  <span
-                    key={`ellipsis-${i}`}
-                    className="grid size-6 place-items-center text-[11px] text-textcolor"
-                  >
-                    …
-                  </span>
-                ) : (
-                  <button
-                    key={groups[p].title}
-                    type="button"
-                    title={groups[p].title}
-                    aria-current={p === activeIdx}
-                    onClick={() => setActiveIdx(p)}
-                    className={cn(
-                      'grid size-6 shrink-0 cursor-pointer place-items-center rounded-full text-[11px] font-medium transition-all',
-                      'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-                      p === activeIdx
-                        ? 'bg-[image:var(--pg-gradient)] text-white shadow-[0_0_10px_-2px_rgba(120,86,217,0.7)]'
-                        : 'text-textcolor hover:bg-white/10 hover:text-fg',
-                    )}
-                  >
-                    {p + 1}
-                  </button>
-                ),
-              )}
-
-              <button
-                type="button"
-                aria-label="Next category"
-                disabled={activeIdx === groups.length - 1}
-                onClick={() => setActiveIdx((i) => Math.min(groups.length - 1, i + 1))}
-                className="grid size-6 cursor-pointer place-items-center rounded-full text-textcolor transition-colors hover:bg-white/10 hover:text-fg disabled:pointer-events-none disabled:opacity-30 outline-none focus-visible:ring-2 focus-visible:ring-ring"
-              >
-                <ChevronRight size={13} />
-              </button>
-            </div>
-          </div>
-        )} */}
       </div>
     </>
   )

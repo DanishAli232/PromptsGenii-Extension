@@ -5,24 +5,25 @@
   "version": "2.0.0",
   "minimum_chrome_version": "114",
   "permissions": [
-    "storage",
-    "tabs",
-    "contextMenus",
-    "activeTab",
-    "identity",
-    "scripting"
-  ],
-  "host_permissions": [
-    "https://api.promptsgenii.com/*",
-    "https://prompts-server.vercel.app/*",
-    "https://promptsgenii.vercel.app/*",
-    "https://happy-desert-05bc1b90f.5.azurestaticapps.net/*",
-    "https://*.googleapis.com/*",
-    "https://api.openai.com/*",
-    "https://openrouter.ai/*",
-    "http://*/*",
-    "https://*/*"
-  ],
+  "storage",
+  "tabs",
+  "contextMenus",
+  "activeTab",
+  "identity",
+  "scripting"
+],
+"host_permissions": [
+  "https://api.promptsgenii.com/*",
+  "https://prompts-server.vercel.app/*",
+  "https://promptsgenii.vercel.app/*",
+  "https://happy-desert-05bc1b90f.5.azurestaticapps.net/*",
+  "https://*.googleapis.com/*",
+  "https://api.openai.com/*",
+  "https://openrouter.ai/*",
+  "http://*/*",
+  "https://*/*",
+  "<all_urls>"
+],
   "background": {
     "service_worker": "background.js",
     "type": "module"
