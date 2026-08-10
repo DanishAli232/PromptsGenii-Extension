@@ -25,10 +25,7 @@ interface SidebarHeaderProps {
   onLogout: () => void
 }
 
-/**
- * v1's `.panelDiv`: icon and label side by side, 4px apart, 11px text in
- * #797979 — both turning #7856d9 together on hover.
- */
+/** Compact glass icon button. Label stays for a11y/tooltip; visible text is gone. */
 function PanelButton({
   icon,
   label,
@@ -45,12 +42,10 @@ function PanelButton({
       type="button"
       onClick={onClick}
       title={title ?? label}
-      className="group flex cursor-pointer items-center gap-1 text-[11px] text-textcolor transition-colors hover:text-magic outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      aria-label={title ?? label}
+      className="group grid size-7 cursor-pointer place-items-center rounded-full border border-transparent text-textcolor transition-all hover:border-white/10 hover:bg-white/5 hover:text-magic-bright outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <span className="relative top-px grid place-items-center text-textcolor transition-colors group-hover:text-magic">
-        {icon}
-      </span>
-      <span className="relative top-px font-bold">{label}</span>
+      <span className="grid place-items-center">{icon}</span>
     </button>
   )
 }
@@ -107,15 +102,14 @@ export function SidebarHeader({
   onLogout,
 }: SidebarHeaderProps) {
   return (
-    <header className="flex items-center justify-between border-b border-[rgb(43,45,59)] py-1 pr-3 pl-2.5">
-      {/* v1 sized the wordmark at exactly 150px. */}
+    <header className="relative z-30 flex items-center justify-between border-b border-white/10 bg-white/[0.02] py-2 pr-3 pl-2.5 backdrop-blur-sm">
       <img
         src={asset(ASSETS.wordmark)}
         alt="PromptsGenii"
-        className="w-[150px] shrink-0 object-contain object-left"
+        className="w-[130px] shrink-0 object-contain object-left"
       />
 
-      <div className="flex flex-row items-center gap-[17px]">
+      <div className="flex flex-row items-center gap-1">
         <Menu
           trigger={({ toggle }) => (
             <PanelButton icon={settingsSvg} label="Settings" onClick={toggle} />

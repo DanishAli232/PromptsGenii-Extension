@@ -16,19 +16,14 @@ interface TemplateGridProps {
   onRetry: () => void
 }
 
-/**
- * Template titles carry the whole prompt, Midjourney flags and all. v1 stripped
- * the flags before inserting: item.title.replace(/--[\w\s,:;.-]+/g, "")
- */
 export function stripFlags(title: string): string {
   return title.replace(/--[\w\s,:;.-]+/g, '').replace(/,\s*$/, '').trim()
 }
 
 /**
- * v1's Templates tab: main-category chips, a second row of sub-category chips,
- * then a two-column masonry of full-width images at their natural height.
- * Filters use a flat 4-column grid instead — the two tabs never shared a
- * layout, which is what made them look wrong when built from one component.
+ * Redesigned as a fixed 3-column grid of square, glassy cards (was a
+ * 2-column masonry). Same data, same selection/bookmark behavior — only the
+ * layout and card chrome changed.
  */
 export function TemplateGrid({
   groups,
@@ -67,28 +62,28 @@ export function TemplateGrid({
   const card = (item: CatalogItem, key: string, maintitle: string) => {
     const active = selectedTemplate === stripFlags(item.title)
     return (
-      <div key={key} className="relative mb-1 break-inside-avoid">
+      <div key={key} className="relative">
         <button
           type="button"
           onClick={() => onSelect(item, maintitle)}
           title={item.title}
           aria-pressed={active}
           className={cn(
-            'block w-full cursor-pointer overflow-hidden rounded outline-none',
+            'group block aspect-square w-full cursor-pointer overflow-hidden rounded-xl border outline-none',
             'focus-visible:ring-2 focus-visible:ring-ring',
-            active && 'ring-2 ring-magic',
+            active
+              ? 'border-transparent ring-2 ring-magic-bright shadow-[0_0_16px_-2px_rgba(149,86,255,0.7)]'
+              : 'border-white/10 hover:border-white/25',
           )}
         >
-          {/* min-height reserves space before the image loads; without it 100+
-              cards collapse to zero height and their bookmark flags stack into
-              a solid line. */}
           <img
             src={item.image}
             alt=""
             loading="lazy"
             draggable={false}
-            className="min-h-[90px] w-full bg-[#383a40]"
+            className="h-full w-full bg-[#383a40] object-cover transition-transform duration-300 group-hover:scale-110"
           />
+          <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
         </button>
 
         <button
@@ -110,22 +105,30 @@ export function TemplateGrid({
   if (loading) {
     return (
       <>
-        <div className="mb-1.5 flex shrink-0 flex-wrap gap-1">
+        <div className="mb-2 flex shrink-0 flex-wrap gap-1.5">
           {[74, 46, 58, 52, 96, 54].map((w, i) => (
-            <Skeleton key={i} className="h-[26px] rounded" style={{ width: w }} />
-          ))}
-        </div>
-        <div className="mb-2 flex shrink-0 flex-wrap gap-1">
-          {[54, 68, 60, 78].map((w, i) => (
-            <Skeleton key={i} className="h-[23px] rounded" style={{ width: w }} />
-          ))}
-        </div>
-        <div className="columns-2 gap-1">
-          {[150, 210, 180, 240, 165, 195].map((h, i) => (
             <Skeleton
               key={i}
-              className="mb-1 w-full rounded"
-              style={{ height: h, animationDelay: `${(i % 2) * 120}ms` }}
+              className="h-[26px] rounded-full bg-white/5"
+              style={{ width: w }}
+            />
+          ))}
+        </div>
+        <div className="mb-2.5 flex shrink-0 flex-wrap gap-1.5">
+          {[54, 68, 60, 78].map((w, i) => (
+            <Skeleton
+              key={i}
+              className="h-[22px] rounded-full bg-white/5"
+              style={{ width: w }}
+            />
+          ))}
+        </div>
+        <div className="grid grid-cols-3 gap-1.5">
+          {Array.from({ length: 9 }, (_, i) => (
+            <Skeleton
+              key={i}
+              className="aspect-square w-full rounded-xl bg-white/5"
+              style={{ animationDelay: `${(i % 3) * 100}ms` }}
             />
           ))}
         </div>
@@ -135,12 +138,12 @@ export function TemplateGrid({
 
   if (error) {
     return (
-      <div className="flex h-40 flex-col items-center justify-center gap-2 px-6 text-center">
+      <div className="flex h-40 flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="text-[11px] text-fg-muted">{error}</p>
         <button
           type="button"
           onClick={onRetry}
-          className="cursor-pointer rounded bg-tabs2 px-3 py-1 text-[12px] font-medium text-fg transition-colors hover:bg-[rgb(56,58,102)]"
+          className="cursor-pointer rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[12px] font-medium text-fg backdrop-blur-sm transition-colors hover:bg-white/10"
         >
           Try again
         </button>
@@ -155,7 +158,7 @@ export function TemplateGrid({
       </p>
     ) : (
       <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
-        <div className="columns-2 gap-1">
+        <div className="grid grid-cols-3 gap-1.5">
           {searchResults.map(({ item, group }, i) =>
             card(item, `${group}:${i}`, group),
           )}
@@ -177,8 +180,7 @@ export function TemplateGrid({
 
   return (
     <>
-      {/* Main categories — tabs2 pills, active rgb(56,58,102) */}
-      <div className="mb-1.5 flex shrink-0 flex-wrap gap-1">
+      <div className="mb-2 flex shrink-0 flex-wrap gap-1.5">
         {groups.map((group, idx) => (
           <button
             key={group.title}
@@ -186,11 +188,11 @@ export function TemplateGrid({
             aria-pressed={idx === mainIdx}
             onClick={() => setMainIdx(idx)}
             className={cn(
-              'cursor-pointer rounded px-2 py-1 text-[12px] font-medium transition-colors',
+              'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-sm transition-all',
               'outline-none focus-visible:ring-2 focus-visible:ring-ring',
               idx === mainIdx
-                ? 'bg-[rgb(56,58,102)] text-fg'
-                : 'bg-tabs2 text-fg-subtle hover:bg-[rgb(56,58,102)]',
+                ? 'border-transparent bg-[image:var(--pg-gradient)] text-white shadow-[0_0_10px_-2px_rgba(120,86,217,0.65)]'
+                : 'border-white/10 bg-white/[0.04] text-fg-subtle hover:bg-white/10 hover:text-fg',
             )}
           >
             {group.title}
@@ -198,8 +200,7 @@ export function TemplateGrid({
         ))}
       </div>
 
-      {/* Sub-categories — text only, #BFBFBF, active #565cd5 */}
-      <div className="mb-2 flex shrink-0 flex-wrap gap-x-1 gap-y-0.5">
+      <div className="mb-2.5 flex shrink-0 flex-wrap gap-1.5">
         {main.subgroups.map((s, idx) => (
           <button
             key={s.subtitle}
@@ -207,12 +208,12 @@ export function TemplateGrid({
             aria-pressed={idx === subIdx}
             onClick={() => setSubIdx(idx)}
             className={cn(
-              'flex h-[23px] cursor-pointer items-center justify-center rounded px-2 py-1',
-              'text-[10px] font-medium tracking-[1px] transition-colors',
+              'flex h-[22px] cursor-pointer items-center justify-center rounded-full px-2.5',
+              'text-[10px] font-medium tracking-[0.5px] transition-colors',
               'outline-none focus-visible:ring-2 focus-visible:ring-ring',
               idx === subIdx
-                ? 'text-[#565cd5]'
-                : 'text-[#BFBFBF] hover:text-[#565cd5]',
+                ? 'bg-white/10 text-magic-bright'
+                : 'text-textcolor hover:bg-white/5 hover:text-fg',
             )}
           >
             {s.subtitle}
@@ -221,7 +222,7 @@ export function TemplateGrid({
       </div>
 
       <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
-        <div className="columns-2 gap-1">
+        <div className="grid grid-cols-3 gap-1.5">
           {sub.data.map((item, i) =>
             card(item, `${main.title}:${sub.subtitle}:${i}`, main.title),
           )}

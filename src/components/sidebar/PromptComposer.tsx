@@ -25,14 +25,9 @@ interface PromptComposerProps {
   onAddImage: (url: string) => void
   onEnhance: () => void
   onReset: () => void
-  /** Copying counts as using the prompt, so it is recorded in history. */
   onCopy: () => void
 }
 
-/**
- * One `.panelDiv` in v1's action row: icon + label, both flipping to #7856d9
- * when the popover is open or the value is set.
- */
 function ParamPopover({
   icon,
   label,
@@ -64,7 +59,7 @@ function ParamPopover({
   const lit = active || open
 
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative flex h-full items-center">
       <button
         type="button"
         aria-expanded={open}
@@ -73,19 +68,20 @@ function ParamPopover({
           setOpen((o) => !o)
         }}
         className={cn(
-          'flex cursor-pointer items-center gap-1 text-[11px] transition-colors',
+          'flex h-full cursor-pointer items-center gap-0.5 rounded-full px-1 text-[9px] leading-none whitespace-nowrap transition-all',
           'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          lit ? 'text-magic' : 'text-textcolor hover:text-magic',
+          lit
+            ? 'bg-white/10 text-magic-bright'
+            : 'text-textcolor hover:bg-white/5 hover:text-fg',
         )}
       >
-        <span className="mt-px grid place-items-center">{icon}</span>
-        <span className="w-max">{label}</span>
+        <span className="grid place-items-center [&_svg]:size-[11px]">{icon}</span>
+        <span>{label}</span>
       </button>
 
       {open && (
-        <div className="absolute bottom-[30px] left-0 z-50">
+        <div className="absolute bottom-[32px] left-0 z-50">
           <div className="relative">
-            {/* v1's .textareainputdiv */}
             <input
               autoFocus
               value={draft}
@@ -98,12 +94,11 @@ function ParamPopover({
                   setOpen(false)
                 }
               }}
-              className="w-[300px] rounded-[5px] border border-[#7856d980] bg-[#2b2d3b] p-1.5 text-[12px] tracking-[0.5px] text-[#ffffff9c] outline-none"
+              className="w-[230px] rounded-xl border border-white/10 bg-[#22232f]/95 p-2 text-[12px] tracking-[0.4px] text-fg outline-none backdrop-blur-xl placeholder:text-textcolor shadow-[0_0_24px_-8px_rgba(120,86,217,0.5)]"
             />
-            {/* v1's .textareatabdiv — the little rotated pointer */}
             <span
               aria-hidden
-              className="absolute -bottom-[6px] left-[11px] size-[10px] rotate-45 border-r border-b border-[#7856d980] bg-[#2b2d3b]"
+              className="absolute -bottom-[6px] left-[13px] size-[10px] rotate-45 border-r border-b border-white/10 bg-[#22232f]"
             />
           </div>
         </div>
@@ -129,22 +124,17 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'flex cursor-pointer items-center gap-0.5 text-[11px] text-textcolor transition-colors',
-        'hover:text-magic disabled:pointer-events-none disabled:opacity-40',
+        'flex h-full cursor-pointer items-center gap-0.5 rounded-full px-1 text-[9px] leading-none whitespace-nowrap transition-all',
+        'text-textcolor hover:bg-white/5 hover:text-fg disabled:pointer-events-none disabled:opacity-40',
         'outline-none focus-visible:ring-2 focus-visible:ring-ring',
       )}
     >
-      <span className="relative top-px grid place-items-center">{icon}</span>
-      <span className="w-max">{label}</span>
+      <span className="grid place-items-center [&_svg]:size-[11px]">{icon}</span>
+      <span>{label}</span>
     </button>
   )
 }
 
-/**
- * The pinned composer — v1's textarea plus TextAreaTabs: a texttabs pill
- * holding Image / Negative / Seed / Aspect Ratio / Copy / Reset, and the
- * 65×27 Magic button beside it.
- */
 export function PromptComposer({
   prompt,
   values,
@@ -181,66 +171,57 @@ export function PromptComposer({
   const negative = values.inputs.find((i) => i.idx === 0)?.text ?? ''
 
   return (
-    <div className="bg-primary px-2 pt-2 pb-2">
-      <div className="relative flex w-full flex-col rounded-[10px] border border-white/[0.06] bg-textarea">
+    <div className="bg-primary px-2 pb-2">
+      <div className="relative flex w-full flex-col gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-1.5 backdrop-blur-xl shadow-[0_0_30px_-14px_rgba(120,86,217,0.55)]">
         <textarea
           value={prompt}
           onChange={(e) => onPromptChange(e.target.value)}
           placeholder="/prompt"
           aria-label="Prompt"
-          className="pg-scroll h-[70px] max-h-[70px] w-full resize-none rounded-[14px] border-0 bg-transparent p-[5px] text-[11px] leading-[15px] tracking-[1px] text-[rgb(151,143,143)] outline-none placeholder:text-[rgb(109,111,120)]"
+          className="pg-scroll h-[42px] max-h-[42px] w-full resize-none rounded-xl border-0 bg-transparent p-1.5 text-[11px] leading-[15px] tracking-[0.5px] text-fg outline-none placeholder:text-textcolor"
         />
 
-        <div className="relative mb-1.5 flex flex-row items-center gap-[5px]">
-          {/* v1: 83% wide texttabs pill, 7px from the left edge */}
-          {/* min-w-0 + overflow lets the row shrink on a narrow panel rather
-              than pushing the Magic button off the edge. */}
-          <div className="pg-scroll ml-[7px] flex min-w-0 flex-1 flex-row items-center overflow-x-auto rounded-[6px] border border-white/[0.06] bg-texttabs py-1 pr-[5px] pl-[9px]">
-            <div className="flex shrink-0 flex-row items-center gap-[9px]">
-              <ParamPopover
-                icon={imageSvg}
-                label="Image"
-                placeholder="https://imgur.com/t/space/p4qFjmC"
-                value={values.images[0] ?? ''}
-                active={values.images.length > 0}
-                onCommit={(v) => v && onAddImage(v)}
-              />
-              <ParamPopover
-                icon={negativeSvg}
-                label="Negative Text"
-                placeholder="Negative Text (--no)"
-                value={negative}
-                active={Boolean(negative)}
-                onCommit={onNegativeChange}
-              />
-              <ParamPopover
-                icon={seedSvg}
-                label="Seed"
-                placeholder="92893123 (--seed)"
-                value={values.params.seed}
-                active={Boolean(values.params.seed)}
-                onCommit={(v) => onParamChange('seed', v)}
-              />
-              <ParamPopover
-                icon={aspectRation}
-                label="Aspect Ratio"
-                placeholder="16:9"
-                value={values.params.ar}
-                active={Boolean(values.params.ar)}
-                onCommit={(v) => onParamChange('ar', v)}
-              />
-              <ActionButton
-                icon={copied ? copiedSvg : copySvg}
-                label="Copy"
-                onClick={copy}
-                disabled={!prompt}
-              />
-              <ActionButton
-                icon={resetSvg}
-                label="Reset"
-                onClick={onReset}
-              />
-            </div>
+        <div className="relative flex h-[28px] flex-row items-center gap-1.5">
+          <div className="flex h-full min-w-0 flex-1 flex-row items-center justify-between rounded-full border border-white/10 bg-white/[0.04] px-1.5">
+            <ParamPopover
+              icon={imageSvg}
+              label="Image"
+              placeholder="https://imgur.com/t/space/p4qFjmC"
+              value={values.images[0] ?? ''}
+              active={values.images.length > 0}
+              onCommit={(v) => v && onAddImage(v)}
+            />
+            <ParamPopover
+              icon={negativeSvg}
+              label="Neg"
+              placeholder="Negative Text (--no)"
+              value={negative}
+              active={Boolean(negative)}
+              onCommit={onNegativeChange}
+            />
+            <ParamPopover
+              icon={seedSvg}
+              label="Seed"
+              placeholder="92893123 (--seed)"
+              value={values.params.seed}
+              active={Boolean(values.params.seed)}
+              onCommit={(v) => onParamChange('seed', v)}
+            />
+            <ParamPopover
+              icon={aspectRation}
+              label="Ratio"
+              placeholder="16:9"
+              value={values.params.ar}
+              active={Boolean(values.params.ar)}
+              onCommit={(v) => onParamChange('ar', v)}
+            />
+            <ActionButton
+              icon={copied ? copiedSvg : copySvg}
+              label="Copy"
+              onClick={copy}
+              disabled={!prompt}
+            />
+            <ActionButton icon={resetSvg} label="Reset" onClick={onReset} />
           </div>
 
           <button
@@ -253,14 +234,15 @@ export function PromptComposer({
                 : 'Add an API key in Settings first'
             }
             className={cn(
-              'flex h-[27px] w-[65px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-[6px]',
-              'bg-[rgb(120,86,217)] px-[7px] py-[5px] text-[12px] text-white transition-colors',
-              'hover:bg-[#7856d9b0] disabled:pointer-events-none disabled:opacity-40',
+              'flex h-[28px] w-[58px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full',
+              'bg-[image:var(--pg-gradient)] px-2 text-[10.5px] font-medium text-white transition-all',
+              'shadow-[0_0_14px_-2px_rgba(120,86,217,0.7)] hover:shadow-[0_0_20px_-2px_rgba(149,86,255,0.85)]',
+              'disabled:pointer-events-none disabled:opacity-40',
               'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-primary',
             )}
           >
             {enhancing ? (
-              <Spinner size={16} />
+              <Spinner size={14} />
             ) : (
               <>
                 {magicSvg}
@@ -270,7 +252,6 @@ export function PromptComposer({
           </button>
         </div>
       </div>
-
     </div>
   )
 }

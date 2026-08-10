@@ -20,8 +20,11 @@ export function TabBar({
   tabs?: { id: SidebarTab; label: string }[]
 }) {
   return (
-    <div role="tablist" className="flex flex-wrap">
-      {tabs.map((tab, i) => (
+    <div
+      role="tablist"
+      className="flex flex-wrap gap-0.5 rounded-[10px] border border-white/10 bg-white/[0.04] p-1 backdrop-blur-sm"
+    >
+      {tabs.map((tab) => (
         <button
           key={tab.id}
           role="tab"
@@ -29,16 +32,11 @@ export function TabBar({
           aria-selected={active === tab.id}
           onClick={() => onChange(tab.id)}
           className={cn(
-            // v1: .selectableTabs — 12px medium, 0.6px tracking, centred,
-            // rgb(153 147 147); 5px radius only on the outer corners.
-            'w-1/4 cursor-pointer px-2 py-[5px] text-center text-[12px] font-medium tracking-[0.6px] transition-colors',
-            'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-            i === 0 && 'rounded-l-[5px]',
-            i === tabs.length - 1 && 'rounded-r-[5px]',
-            i < tabs.length - 1 && 'border-r border-[#2B2D3B]',
+            'flex-1 cursor-pointer rounded-[8px] px-2 py-[6px] text-center text-[11px] font-semibold tracking-[0.3px] transition-all',
+            'outline-none focus-visible:ring-2 focus-visible:ring-ring',
             active === tab.id
-              ? 'bg-[rgb(56,58,102)] text-[rgb(153,147,147)]'
-              : 'bg-tabs1 text-[rgb(153,147,147)] hover:bg-[rgb(56,58,102)]',
+              ? 'bg-[image:var(--pg-gradient)] text-white shadow-[0_0_12px_-2px_rgba(120,86,217,0.7)]'
+              : 'text-textcolor hover:bg-white/5 hover:text-fg',
           )}
         >
           {tab.label}

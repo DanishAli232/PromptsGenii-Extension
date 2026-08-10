@@ -1,7 +1,6 @@
 import { Switch } from '@/components/ui/switch'
 import type { PromptParams } from '@/lib/prompt-model'
 
-/** The Midjourney flags v1 exposed, with the hints it showed. */
 const TEXT_PARAMS: { key: keyof PromptParams; label: string; placeholder: string }[] = [
   { key: 'v', label: 'Version (--v)', placeholder: '6' },
   { key: 'ar', label: 'Aspect ratio (--ar)', placeholder: '16:9' },
@@ -39,13 +38,13 @@ export function ParamsTab({
               value={String(params[key] ?? '')}
               placeholder={placeholder}
               onChange={(e) => onChange(key, e.target.value)}
-              className="w-full rounded-md border border-line bg-search px-2 py-1.5 text-[11px] text-fg outline-none placeholder:text-[rgb(109,111,120)] focus-visible:border-magic"
+              className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-1.5 text-[11px] text-fg outline-none backdrop-blur-sm placeholder:text-textcolor transition-colors focus-visible:border-magic-bright focus-visible:bg-white/[0.06]"
             />
           </label>
         ))}
       </div>
 
-      <div className="space-y-2 border-t border-line pt-3">
+      <div className="space-y-2.5 border-t border-white/10 pt-3">
         {FLAG_PARAMS.map(({ key, label }) => (
           <div key={key} className="flex items-center justify-between gap-3">
             <span className="text-[11px] text-fg-subtle">{label}</span>
