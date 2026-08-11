@@ -48,7 +48,6 @@ export function Sidebar({
   const [search, setSearch] = useState('')
 
   const [account, setAccount] = useState<Account>(ANONYMOUS)
-  const [googleConfigured, setGoogleConfigured] = useState(false)
   const [authLoading, setAuthLoading] = useState(true)
   const [signingIn, setSigningIn] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
@@ -72,9 +71,8 @@ export function Sidebar({
   // ── Session ──────────────────────────────────────────────────────────────
   const refreshAccount = useCallback(async () => {
     try {
-      const { googleConfigured, ...acct } = await rpc('auth.state')
+      const acct = await rpc('auth.state')
       setAccount(acct)
-      setGoogleConfigured(googleConfigured)
     } catch {
       setAccount(ANONYMOUS)
     } finally {
@@ -227,7 +225,6 @@ export function Sidebar({
   const signUp = (email: string, password: string) =>
     runAuth(() => rpc('auth.signUp', { email, password }))
 
-  const signInGoogle = () => runAuth(() => rpc('auth.signInWithGoogle'))
 
   const resetPassword = (email: string) =>
     runAuth(
@@ -304,13 +301,11 @@ export function Sidebar({
       <>
         {header}
         <AuthScreen
-          googleConfigured={googleConfigured}
           busy={signingIn}
           error={authError}
           notice={authNotice}
           onSignIn={(email, password) => void signIn(email, password)}
           onSignUp={(email, password) => void signUp(email, password)}
-          onGoogle={() => void signInGoogle()}
           onReset={(email) => void resetPassword(email)}
         />
       </>

@@ -7,13 +7,11 @@ import { cn } from '@/lib/utils'
 type Mode = 'signIn' | 'signUp' | 'reset'
 
 interface AuthScreenProps {
-  googleConfigured: boolean
   busy: boolean
   error: string | null
   notice: string | null
   onSignIn: (email: string, password: string) => void
   onSignUp: (email: string, password: string) => void
-  onGoogle: () => void
   onReset: (email: string) => void
 }
 
@@ -24,13 +22,11 @@ interface AuthScreenProps {
  * a segmented pill for switching signIn/signUp at a glance.
  */
 export function AuthScreen({
-  googleConfigured,
   busy,
   error,
   notice,
   onSignIn,
   onSignUp,
-  onGoogle,
   onReset,
 }: AuthScreenProps) {
   const [mode, setMode] = useState<Mode>('signIn')

@@ -45,39 +45,3 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
 Button.displayName = 'Button'
 
 export { buttonVariants }
-import { type ButtonHTMLAttributes, forwardRef } from 'react'
-import { cn } from '@/lib/utils'
-
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'default' | 'outline' | 'ghost' | 'danger'
-  size?: 'sm' | 'md' | 'lg'
-}
-
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = 'default', size = 'md', ...props }, ref) => {
-    return (
-      <button
-        ref={ref}
-        className={cn(
-          // Base
-          'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-medium transition-colors',
-          'outline-none focus-visible:ring-2 focus-visible:ring-ring',
-          'disabled:pointer-events-none disabled:opacity-50',
-          // Variants
-          variant === 'default' && 'bg-magic text-white hover:bg-magic/85',
-          variant === 'outline' &&
-          'border border-line bg-transparent text-fg hover:bg-tabs1',
-          variant === 'ghost' && 'text-fg-muted hover:bg-tabs1 hover:text-fg',
-          variant === 'danger' && 'bg-danger text-white hover:bg-danger/85',
-          // Sizes
-          size === 'sm' && 'h-8 px-3 text-[13px]',
-          size === 'md' && 'h-10 px-4 text-[14px]',
-          size === 'lg' && 'h-12 px-6 text-[15px]',
-          className,
-        )}
-        {...props}
-      />
-    )
-  },
-)
-Button.displayName = 'Button'

@@ -59,7 +59,7 @@ function ParamPopover({
   const lit = active || open
 
   return (
-    <div ref={ref} className="relative flex h-full shrink-0 items-center">
+    <div ref={ref} className="relative flex h-full items-center">
       <button
         type="button"
         aria-expanded={open}
@@ -68,19 +68,21 @@ function ParamPopover({
           setOpen((o) => !o)
         }}
         className={cn(
-          'flex h-full shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 text-[10px] leading-none whitespace-nowrap transition-colors',
+          'flex h-full cursor-pointer items-center gap-0.5 rounded-full px-1 text-[9px] leading-none whitespace-nowrap transition-all',
           'outline-none focus-visible:ring-2 focus-visible:ring-ring',
           lit
             ? 'bg-white/10 text-magic-bright'
-            : 'text-textcolor hover:text-magic-bright',
+            : 'text-textcolor hover:text-[#7856d9]',
         )}
       >
-        <span className="flex shrink-0 items-center justify-center [&_svg]:size-[11px]">{icon}</span>
-        <span className="flex items-center">{label}</span>
+        <span className="grid place-items-center [&_svg]:size-[11px]">
+          {icon}
+        </span>
+        <span>{label}</span>
       </button>
 
       {open && (
-        <div className="absolute bottom-[36px] left-0 z-50">
+        <div className="absolute bottom-[32px] left-0 z-50">
           <div className="relative">
             <input
               autoFocus
@@ -124,13 +126,15 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'flex h-full shrink-0 cursor-pointer items-center gap-0.5 rounded-full px-1.5 text-[10px] leading-none whitespace-nowrap transition-colors',
-        'text-textcolor hover:text-magic-bright disabled:pointer-events-none disabled:opacity-40',
+        'flex h-full cursor-pointer items-center gap-0.5 rounded-full px-1 text-[9px] leading-none whitespace-nowrap transition-all',
+        'text-textcolor hover:text-[#7856d9] disabled:pointer-events-none disabled:opacity-40',
         'outline-none focus-visible:ring-2 focus-visible:ring-ring',
       )}
     >
-      <span className="flex shrink-0 items-center justify-center [&_svg]:size-[11px]">{icon}</span>
-      <span className="flex items-center">{label}</span>
+      <span className="grid place-items-center [&_svg]:size-[11px]">
+        {icon}
+      </span>
+      <span>{label}</span>
     </button>
   )
 }
@@ -152,6 +156,7 @@ export function PromptComposer({
 
   async function copy() {
     if (!prompt) return
+
     try {
       await navigator.clipboard.writeText(prompt)
     } catch {
@@ -163,6 +168,7 @@ export function PromptComposer({
       document.execCommand('copy')
       ta.remove()
     }
+
     setCopied(true)
     onCopy()
     window.setTimeout(() => setCopied(false), 1400)
@@ -172,7 +178,7 @@ export function PromptComposer({
 
   return (
     <div className="bg-primary px-2 pb-2">
-      <div className="relative flex w-full flex-col gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3 backdrop-blur-xl shadow-[0_0_30px_-14px_rgba(120,86,217,0.55)]">
+      <div className="relative flex w-full flex-col gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-1.5 backdrop-blur-xl shadow-[0_0_30px_-14px_rgba(120,86,217,0.55)]">
         <textarea
           value={prompt}
           onChange={(e) => onPromptChange(e.target.value)}
@@ -181,16 +187,17 @@ export function PromptComposer({
           className="pg-scroll h-[42px] max-h-[42px] w-full resize-none rounded-xl border-0 bg-transparent p-1.5 text-[11px] leading-[15px] tracking-[0.5px] text-fg outline-none placeholder:text-textcolor"
         />
 
-        <div className="relative flex h-[34px] flex-row items-center gap-1.5">
-          <div className="pg-scroll flex h-full min-w-0 flex-1 flex-row items-center justify-around overflow-x-auto rounded-full border border-white/10 bg-white/[0.04] px-1.5">
+        <div className="relative flex h-[28px] flex-row items-center gap-1.5">
+          <div className="flex h-full min-w-0 flex-1 flex-row items-center justify-between rounded-full border border-white/10 bg-white/[0.04] px-1.5">
             <ParamPopover
               icon={imageSvg}
               label="Image"
-              placeholder="https://imgur.com/t/space/p4qFjmC"
+              placeholder="[https://imgur.com/t/space/p4qFjmC](https://imgur.com/t/space/p4qFjmC)"
               value={values.images[0] ?? ''}
               active={values.images.length > 0}
               onCommit={(v) => v && onAddImage(v)}
             />
+
             <ParamPopover
               icon={negativeSvg}
               label="Neg"
@@ -199,6 +206,7 @@ export function PromptComposer({
               active={Boolean(negative)}
               onCommit={onNegativeChange}
             />
+
             <ParamPopover
               icon={seedSvg}
               label="Seed"
@@ -207,6 +215,7 @@ export function PromptComposer({
               active={Boolean(values.params.seed)}
               onCommit={(v) => onParamChange('seed', v)}
             />
+
             <ParamPopover
               icon={aspectRation}
               label="Ratio"
@@ -215,27 +224,38 @@ export function PromptComposer({
               active={Boolean(values.params.ar)}
               onCommit={(v) => onParamChange('ar', v)}
             />
+
             <ActionButton
               icon={copied ? copiedSvg : copySvg}
               label="Copy"
               onClick={copy}
               disabled={!prompt}
             />
-            <ActionButton icon={resetSvg} label="Reset" onClick={onReset} />
+
+            <ActionButton
+              icon={resetSvg}
+              label="Reset"
+              onClick={onReset}
+            />
           </div>
 
           <button
             type="button"
             onClick={onEnhance}
-            disabled={enhancing || !canEnhance || !prompt || prompt.length < 7}
+            disabled={
+              enhancing ||
+              !canEnhance ||
+              !prompt ||
+              prompt.length < 7
+            }
             title={
               canEnhance
                 ? 'Improve this prompt with AI'
                 : 'Add an API key in Settings first'
             }
             className={cn(
-              'flex h-[34px] w-[60px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full',
-              'bg-[image:var(--pg-gradient)] px-2 text-[11px] font-medium text-white transition-all',
+              'flex h-[28px] w-[58px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full',
+              'bg-[image:var(--pg-gradient)] px-2 text-[10.5px] font-medium text-white transition-all',
               'shadow-[0_0_14px_-2px_rgba(120,86,217,0.7)] hover:shadow-[0_0_20px_-2px_rgba(149,86,255,0.85)]',
               'disabled:pointer-events-none disabled:opacity-40',
               'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-primary',
