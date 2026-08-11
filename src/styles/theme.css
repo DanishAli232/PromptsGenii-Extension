@@ -61,6 +61,7 @@
     opacity: 0;
     transform: translateY(6px) scale(0.98);
   }
+
   to {
     opacity: 1;
     transform: none;
@@ -71,6 +72,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -98,10 +100,12 @@
     box-shadow: 0 0 8px 10px rgba(170, 11, 23, 0.49);
     top: 50%;
   }
+
   25% {
     box-shadow: 0 6px 8px 10px rgba(170, 11, 23, 0.49);
     top: 0;
   }
+
   75% {
     box-shadow: 0 -6px 8px 10px rgba(170, 11, 23, 0.49);
     top: 98%;
@@ -109,10 +113,12 @@
 }
 
 @keyframes pg-pulse {
+
   0%,
   100% {
     opacity: 0.55;
   }
+
   50% {
     opacity: 0.25;
   }
@@ -139,9 +145,9 @@
   --pg-tabs2: #24252d;
   --pg-textarea: #1b1c27;
   --pg-texttabs: #272936;
-  --pg-magic: #7856d9;
-  /* The lighter violet v1 used for active tabs on the library page. */
-  --pg-magic-bright: #9556ff;
+  --pg-magic: rgb(56 58 102);
+  /* The lighter variant used for active tabs on the library page. */
+  --pg-magic-bright: rgb(75 78 138);
   --pg-textcolor: #797979;
 
   --pg-fg: #ffffff;
@@ -152,7 +158,7 @@
   --pg-warning: #f59e0b;
 
   /* The gradient lifted from the brand mark. */
-  --pg-gradient: linear-gradient(135deg, #a855f7 0%, #7856d9 100%);
+  --pg-gradient: linear-gradient(135deg, rgb(75 78 138) 0%, rgb(56 58 102) 100%);
 
   --pg-font-sans:
     Poppins, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
