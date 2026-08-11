@@ -151,6 +151,23 @@ export function Sidebar({
   const prompt = manualPrompt ?? composed
   useEffect(() => setManualPrompt(null), [values])
 
+  // Manual edits to the textarea can delete a selected filter's own text.
+  // When that happens, the catalog card for that filter should un-highlight
+  // — otherwise it stays "selected" even though its text is gone from the
+  // prompt. We diff the new text against every currently-selected filter and
+  // deselect any whose text no longer appears.
+  const handlePromptChange = useCallback(
+    (text: string) => {
+      setManualPrompt(text)
+      values.filters.forEach((filter) => {
+        if (!text.includes(filter.text)) {
+          dispatch({ type: 'toggleFilter', filter })
+        }
+      })
+    },
+    [values.filters],
+  )
+
   // Bookmarks are stored per user in Firestore, grouped by the category the
   // item came from — v1's { maintitle, data: [...] } shape.
   const toggleBookmark = useCallback(
@@ -454,7 +471,7 @@ export function Sidebar({
         values={values}
         enhancing={enhancing}
         canEnhance={hasKey}
-        onPromptChange={setManualPrompt}
+        onPromptChange={handlePromptChange}
         onParamChange={(key, value) => dispatch({ type: 'setParam', key, value })}
         onNegativeChange={(text) => dispatch({ type: 'setNegative', text })}
         onAddImage={(url) => dispatch({ type: 'addImage', url })}

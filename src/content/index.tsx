@@ -24,10 +24,20 @@ import css from './content.css?inline'
   const styles = `
     .${GROUP_CLASS} {
       position: fixed !important;
-      z-index: 2147483647 !important;
+      /* Stays BELOW the extension's own sidebar host (z-index 2147483646
+         in content.tsx's HOST_STYLE) so the hover buttons can never paint
+         on top of the sidebar, no matter where they land on the page. */
+      z-index: 2147483000 !important;
       display: flex !important;
       gap: 6px !important;
-      pointer-events: none !important;
+      /* Padding + matching negative margin grows the group's actual
+         hoverable box without shifting or resizing it visually. This turns
+         the small gap between the two buttons (and a small margin around
+         them) into part of one continuous hover target, so crossing that
+         gap no longer "leaves" the group and triggers a flicker/hide. */
+      padding: 6px !important;
+      margin: -6px !important;
+      pointer-events: auto !important;
     }
     .${BTN_CLASS} {
       display: inline-flex !important;
@@ -101,11 +111,6 @@ import css from './content.css?inline'
     button.className = `${BTN_CLASS} ${extraClass}`
     button.innerHTML = `<span class="pg-icon-badge">${icon}</span>${label}`
     button.addEventListener('click', onClick, true)
-    button.addEventListener('mouseenter', () => {
-      isOverButtons = true
-      if (hideTimeout) { clearTimeout(hideTimeout); hideTimeout = null }
-    })
-    button.addEventListener('mouseleave', () => { isOverButtons = false; scheduleHide() })
     return button
   }
 
@@ -114,6 +119,19 @@ import css from './content.css?inline'
 
     const group = document.createElement('div')
     group.className = GROUP_CLASS
+
+    // Hover tracking lives on the group itself now (its box includes the
+    // padding above), not on the individual buttons — so the gap between
+    // "Prompt" and "Snapshot" is part of the same continuous hover target
+    // and the group never disappears mid-move between them.
+    group.addEventListener('mouseenter', () => {
+      isOverButtons = true
+      if (hideTimeout) { clearTimeout(hideTimeout); hideTimeout = null }
+    })
+    group.addEventListener('mouseleave', () => {
+      isOverButtons = false
+      scheduleHide()
+    })
 
     const promptBtn = makeButton('pg-btn-prompt', SPARKLE_ICON, 'Prompt', handlePromptClick)
     const snapshotBtn = makeButton('pg-btn-snapshot', CAMERA_ICON, 'Snapshot', handleSnapshotClick)
