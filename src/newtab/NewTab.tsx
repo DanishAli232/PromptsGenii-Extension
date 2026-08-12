@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/skeleton'
 import { rpc } from '@/lib/rpc'
 import { cn } from '@/lib/utils'
+import { ANONYMOUS, type Account } from '@/lib/session'
 import type { MagazineRecord, PromptRecord, TagRecord } from '@/lib/api-types'
 
 type LibraryTab = 'prompts' | 'magazines' | 'saved'
@@ -21,19 +22,24 @@ const TABS: { id: LibraryTab; label: string }[] = [
   { id: 'saved', label: 'Saved' },
 ]
 
-const SAVED_KEY = 'savedPrompts'
-
 /**
  * The new tab takeover — v1's ChromePage.
  *
  * v1 shipped Templates and Saved Items tabs commented out; Saved is restored
  * here because the save button on every card had nowhere to lead.
+ *
+ * Saved prompts are scoped per signed-in user (`savedPrompts:<userDocId>`)
+ * rather than a single flat key — a flat key was previously shared by every
+ * account signed in on the same machine, so one person's saved list bled
+ * into anyone else who signed in afterward.
  */
 export function NewTab() {
   // v1 opened license management via `?license=true` on the same page.
   const [licenseMode] = useState(
     () => new URLSearchParams(location.search).get('license') === 'true',
   )
+
+  const [account, setAccount] = useState<Account>(ANONYMOUS)
 
   const [tab, setTab] = useState<LibraryTab>('prompts')
   const [search, setSearch] = useState('')
@@ -54,12 +60,35 @@ export function NewTab() {
   const [detail, setDetail] = useState<PromptRecord | null>(null)
   const [openMagazine, setOpenMagazine] = useState<MagazineRecord | null>(null)
 
+  // ── Account ──────────────────────────────────────────────────────────────
   useEffect(() => {
-    void chrome.storage.local.get(SAVED_KEY).then((raw) => {
-      const stored = raw[SAVED_KEY]
-      if (Array.isArray(stored)) setSaved(stored as PromptRecord[])
-    })
+    void rpc('auth.state').then(setAccount)
   }, [])
+
+  // One-time cleanup: the old flat 'savedPrompts' key was shared across every
+  // account on this machine. Remove it so it can never leak into a scoped
+  // key by accident. We don't migrate its contents — there's no reliable way
+  // to know which account they actually belonged to.
+  useEffect(() => {
+    void chrome.storage.local.remove('savedPrompts')
+  }, [])
+
+  // ── Saved prompts (scoped per user) ─────────────────────────────────────
+  const savedKey = useMemo(
+    () => (account.session ? `savedPrompts:${account.session.userDocId}` : null),
+    [account.session],
+  )
+
+  useEffect(() => {
+    if (!savedKey) {
+      setSaved([])
+      return
+    }
+    void chrome.storage.local.get(savedKey).then((raw) => {
+      const stored = raw[savedKey]
+      setSaved(Array.isArray(stored) ? (stored as PromptRecord[]) : [])
+    })
+  }, [savedKey])
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -105,17 +134,21 @@ export function NewTab() {
     [saved],
   )
 
-  const toggleSave = useCallback((record: PromptRecord) => {
-    setSaved((current) => {
-      const id = record._id ?? record.url ?? ''
-      const exists = current.some((s) => (s._id ?? s.url ?? '') === id)
-      const next = exists
-        ? current.filter((s) => (s._id ?? s.url ?? '') !== id)
-        : [record, ...current]
-      void chrome.storage.local.set({ [SAVED_KEY]: next })
-      return next
-    })
-  }, [])
+  const toggleSave = useCallback(
+    (record: PromptRecord) => {
+      if (!savedKey) return
+      setSaved((current) => {
+        const id = record._id ?? record.url ?? ''
+        const exists = current.some((s) => (s._id ?? s.url ?? '') === id)
+        const next = exists
+          ? current.filter((s) => (s._id ?? s.url ?? '') !== id)
+          : [record, ...current]
+        void chrome.storage.local.set({ [savedKey]: next })
+        return next
+      })
+    },
+    [savedKey],
+  )
 
   if (licenseMode) return <LicenseManager />
 

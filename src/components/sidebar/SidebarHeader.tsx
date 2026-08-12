@@ -15,6 +15,7 @@ interface SidebarHeaderProps {
   side: Side
   fabVisible: boolean
   signedIn: boolean
+  showLibrary: boolean
   showLicenseManagement: boolean
   loggingOut: boolean
   onToggleSide: () => void
@@ -92,6 +93,7 @@ export function SidebarHeader({
   side,
   fabVisible,
   signedIn,
+  showLibrary,
   showLicenseManagement,
   loggingOut,
   onToggleSide,
@@ -139,7 +141,7 @@ export function SidebarHeader({
                 </MenuItem>
               )}
 
-              {signedIn && (
+              {showLibrary && (
                 <MenuItem
                   icon={collectionSvg}
                   onClick={() => {

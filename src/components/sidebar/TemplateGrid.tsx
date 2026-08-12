@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BookmarkFlag } from './BookmarkFlag'
 import { cn } from '@/lib/utils'
+import { CHECKOUT_URL } from '@/lib/config'
+import { FREE_TEMPLATE_LIMIT } from '@/lib/plan'
 import type { CatalogItem, TemplateGroup } from '@/lib/catalog-types'
 
 interface TemplateGridProps {
@@ -11,6 +13,8 @@ interface TemplateGridProps {
   search: string
   selectedTemplate: string
   bookmarks: string[]
+  /** Pro users see every card unlocked; free users are capped at FREE_TEMPLATE_LIMIT per view. */
+  paid: boolean
   onSelect: (item: CatalogItem, maintitle: string) => void
   onToggleBookmark: (maintitle: string, item: CatalogItem) => void
   onRetry: () => void
@@ -20,10 +24,40 @@ export function stripFlags(title: string): string {
   return title.replace(/--[\w\s,:;.-]+/g, '').replace(/,\s*$/, '').trim()
 }
 
+function openUpgrade() {
+  window.open(CHECKOUT_URL, '_blank', 'noopener,noreferrer')
+}
+
+/** Single centered "Pro Plan" banner over a blurred grid — only the banner itself is clickable. */
+function UnlockOverlay() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+      <button
+        type="button"
+        onClick={openUpgrade}
+        className="pointer-events-auto flex cursor-pointer flex-col items-center gap-2 rounded-xl px-4 py-3 text-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="rounded-[6px] bg-[image:var(--pg-gradient)] px-3 py-1 text-[11px] font-semibold text-white shadow-[0_0_10px_-2px_rgba(120,86,217,0.65)]">
+          Pro Plan
+        </span>
+        <span className="text-[13px] font-medium text-white drop-shadow-md">
+          Subscribe to unlock all templates
+        </span>
+      </button>
+    </div>
+  )
+}
+
 /**
  * Redesigned as a fixed 3-column grid of square, glassy cards (was a
  * 2-column masonry). Same data, same selection/bookmark behavior — only the
  * layout and card chrome changed.
+ *
+ * Free-plan users see the first FREE_TEMPLATE_LIMIT cards in whichever
+ * subgroup/search view they're looking at sharp as normal; the rest render
+ * blurred behind a single centered "Subscribe to unlock all templates"
+ * banner — only the banner itself is clickable, the blurred cards underneath
+ * are inert.
  */
 export function TemplateGrid({
   groups,
@@ -32,6 +66,7 @@ export function TemplateGrid({
   search,
   selectedTemplate,
   bookmarks,
+  paid,
   onSelect,
   onToggleBookmark,
   onRetry,
@@ -59,10 +94,18 @@ export function TemplateGrid({
     )
   }, [groups, query])
 
-  const card = (item: CatalogItem, key: string, maintitle: string) => {
+  const card = (item: CatalogItem, key: string, maintitle: string, index: number) => {
     const active = selectedTemplate === stripFlags(item.title)
+    const dimmed = !paid && index >= FREE_TEMPLATE_LIMIT
+
     return (
-      <div key={key} className="relative">
+      <div
+        key={key}
+        className={cn(
+          'relative',
+          dimmed && 'pointer-events-none blur-[3px] grayscale brightness-50 select-none',
+        )}
+      >
         <button
           type="button"
           onClick={() => onSelect(item, maintitle)}
@@ -152,17 +195,24 @@ export function TemplateGrid({
   }
 
   if (searchResults) {
-    return searchResults.length === 0 ? (
-      <p className="px-4 py-10 text-center text-[11px] text-fg-muted">
-        Nothing matches “{search}”.
-      </p>
-    ) : (
-      <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-3 gap-1.5">
-          {searchResults.map(({ item, group }, i) =>
-            card(item, `${group}:${i}`, group),
-          )}
+    if (searchResults.length === 0) {
+      return (
+        <p className="px-4 py-10 text-center text-[11px] text-fg-muted">
+          Nothing matches “{search}”.
+        </p>
+      )
+    }
+    const locked = !paid && searchResults.length > FREE_TEMPLATE_LIMIT
+    return (
+      <div className="relative min-h-0 flex-1">
+        <div className="pg-scroll h-full overflow-y-auto">
+          <div className="grid grid-cols-3 gap-1.5">
+            {searchResults.map(({ item, group }, i) =>
+              card(item, `${group}:${i}`, group, i),
+            )}
+          </div>
         </div>
+        {locked && <UnlockOverlay />}
       </div>
     )
   }
@@ -177,6 +227,7 @@ export function TemplateGrid({
 
   const main = groups[Math.min(mainIdx, groups.length - 1)]
   const sub = main.subgroups[Math.min(subIdx, main.subgroups.length - 1)]
+  const locked = !paid && sub.data.length > FREE_TEMPLATE_LIMIT
 
   return (
     <>
@@ -221,12 +272,15 @@ export function TemplateGrid({
         ))}
       </div>
 
-      <div className="pg-scroll min-h-0 flex-1 overflow-y-auto">
-        <div className="grid grid-cols-3 gap-1.5">
-          {sub.data.map((item, i) =>
-            card(item, `${main.title}:${sub.subtitle}:${i}`, main.title),
-          )}
+      <div className="relative min-h-0 flex-1">
+        <div className="pg-scroll h-full overflow-y-auto">
+          <div className="grid grid-cols-3 gap-1.5">
+            {sub.data.map((item, i) =>
+              card(item, `${main.title}:${sub.subtitle}:${i}`, main.title, i),
+            )}
+          </div>
         </div>
+        {locked && <UnlockOverlay />}
       </div>
     </>
   )

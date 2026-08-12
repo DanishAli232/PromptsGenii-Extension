@@ -274,6 +274,7 @@ export function Sidebar({
       side={settings.side}
       fabVisible={settings.fabVisible}
       signedIn={Boolean(account.session)}
+      showLibrary={Boolean(account.session) && account.paid}
       showLicenseManagement={account.paid && !account.licensed}
       loggingOut={loggingOut}
       onToggleSide={() => onSideChange(settings.side === 'right' ? 'left' : 'right')}
@@ -351,13 +352,15 @@ export function Sidebar({
       <div className="flex min-h-0 flex-1 flex-col px-3 py-2">
         {tab === 'filters' && (
           <CatalogGrid
-            groups={filters}
-            loading={catalogLoading}
-            error={catalogError}
-            search={search}
-            selected={values.filters}
-            bookmarks={bookmarkedTitles}
-            emptyLabel="No filters available yet."
+             groups={filters}
+             loading={catalogLoading}
+             error={catalogError}
+             search={search}
+             selected={values.filters}
+             bookmarks={bookmarkedTitles}
+             emptyLabel="No filters available yet."
+             paid={account.paid}
+             label="filters"
             onToggle={(item) =>
               dispatch({
                 type: 'toggleFilter',
@@ -382,6 +385,7 @@ export function Sidebar({
             search={search}
             selectedTemplate={values.templates}
             bookmarks={bookmarkedTitles}
+            paid={account.paid}
             onSelect={(item) =>
               dispatch({ type: 'setTemplate', template: stripFlags(item.title) })
             }
@@ -401,6 +405,8 @@ export function Sidebar({
             selected={values.filters}
             bookmarks={bookmarkedTitles}
             emptyLabel="Star a filter or template to keep it here."
+            paid={account.paid}
+            label="bookmarks"
             onToggle={(item) =>
               dispatch({
                 type: 'toggleFilter',

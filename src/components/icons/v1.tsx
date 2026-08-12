@@ -264,8 +264,8 @@ export const searchSvg = (
 export const magicSvg = (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    width="14"
-    height="16"
+    width="25"
+    height="25"
     fill="currentColor"
     className="bi bi-magic"
     viewBox="0 0 16 16"

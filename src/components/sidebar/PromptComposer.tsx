@@ -68,10 +68,10 @@ function ParamPopover({
           setOpen((o) => !o)
         }}
         className={cn(
-          'flex h-full cursor-pointer items-center gap-0.5 rounded-full px-1 text-[9px] leading-none whitespace-nowrap transition-all',
+          'flex h-full cursor-pointer items-center gap-0.5 rounded-full px-1 text-[9px] leading-none font-bold whitespace-nowrap transition-all',
           'outline-none focus-visible:ring-2 focus-visible:ring-ring',
           lit
-            ? 'bg-white/10 text-magic-bright'
+            ? 'text-magic-bright'
             : 'text-textcolor hover:text-[#7856d9]',
         )}
       >
@@ -126,7 +126,7 @@ function ActionButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        'flex h-full cursor-pointer items-center gap-0.5 rounded-full px-1 text-[9px] leading-none whitespace-nowrap transition-all',
+        'flex h-full cursor-pointer items-center gap-0.5 rounded-full px-1 text-[9px] leading-none font-bold whitespace-nowrap transition-all',
         'text-textcolor hover:text-[#7856d9] disabled:pointer-events-none disabled:opacity-40',
         'outline-none focus-visible:ring-2 focus-visible:ring-ring',
       )}
@@ -178,7 +178,7 @@ export function PromptComposer({
 
   return (
     <div className="bg-primary px-2 pb-2">
-      <div className="relative flex w-full flex-col gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-1.5 backdrop-blur-xl shadow-[0_0_30px_-14px_rgba(120,86,217,0.55)]">
+      <div className="relative flex w-full flex-col gap-1.5 rounded-[9px] border border-white/10 bg-white/[0.03] p-1.5 backdrop-blur-xl shadow-[0_0_30px_-14px_rgba(120,86,217,0.55)]">
         <textarea
           value={prompt}
           onChange={(e) => onPromptChange(e.target.value)}
@@ -188,7 +188,7 @@ export function PromptComposer({
         />
 
         <div className="relative flex h-[28px] flex-row items-center gap-1.5">
-          <div className="flex h-full min-w-0 flex-1 flex-row items-center justify-between rounded-full border border-white/10 bg-white/[0.04] px-1.5">
+          <div className="flex h-full min-w-0 flex-1 flex-row items-center justify-between rounded-[7px] border border-white/10 bg-white/[0.04] px-1.5">
             <ParamPopover
               icon={imageSvg}
               label="Image"
@@ -254,7 +254,7 @@ export function PromptComposer({
                 : 'Add an API key in Settings first'
             }
             className={cn(
-              'flex h-[28px] w-[58px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full',
+              'flex h-[28px] w-[58px] shrink-0 cursor-pointer items-center justify-center gap-1 rounded-[9px]',
               'bg-[image:var(--pg-gradient)] px-2 text-[10.5px] font-medium text-white transition-all',
               'shadow-[0_0_14px_-2px_rgba(120,86,217,0.7)] hover:shadow-[0_0_20px_-2px_rgba(149,86,255,0.85)]',
               'disabled:pointer-events-none disabled:opacity-40',

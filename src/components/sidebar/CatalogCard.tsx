@@ -17,6 +17,10 @@ interface CatalogCardProps {
  * A 115px image tile — v1's FilterCard. Selecting it adds the title to the
  * prompt; the weight box (v1 revealed it on hover) appends Midjourney's
  * `::n` multiplier.
+ *
+ * This component has no knowledge of plan/lock state — CatalogGrid handles
+ * dimming/disabling locked cards by wrapping them from the outside, so this
+ * stays a plain, reusable tile.
  */
 export function CatalogCard({
   item,
