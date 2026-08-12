@@ -192,6 +192,15 @@ export async function readLicenseState(docId: string): Promise<LicenseState> {
   }
 }
 
+/**
+ * A seat has to be recorded in two places: the license owner's document
+ * (so this screen can list everyone under the plan) AND the invited
+ * person's own document (because `auth.state` builds `paid`/`licensed`
+ * purely from the signed-in user's own doc — see background/index.ts's
+ * `account()`. Writing only the owner's doc, as before, meant the invited
+ * person's own `loginIds` stayed empty forever and they never became
+ * paid/licensed no matter how many seats an admin gave them.
+ */
 export async function addLicenseSeat(
   docId: string,
   email: string,
@@ -212,16 +221,47 @@ export async function addLicenseSeat(
     throw new Error(`That license is full (${plan.maxUsers} seats).`)
   }
 
+  const seatRecord: LicenseSeat = {
+    email: normalized,
+    licenseKey,
+    plan: plan?.type ?? '',
+    activate: true,
+  }
+
   await patchDocument(
     `users/${docId}`,
-    {
-      loginIds: [
-        ...seats,
-        { email: normalized, licenseKey, plan: plan?.type ?? '', activate: true },
-      ],
-    },
+    { loginIds: [...seats, seatRecord] },
     await authToken(),
   )
+
+  // Mirror onto the invited user's own document, if they have an account.
+  // `account()` reads `session.email` verbatim (no case-folding), so the
+  // seat record written to their doc should carry that exact casing rather
+  // than the lowercased copy kept on the owner's doc.
+  const invited = await findUserByEmail(normalized)
+  if (invited) {
+    const theirSeats = (invited.data.loginIds ?? []) as LicenseSeat[]
+    const already = theirSeats.some(
+      (s) => s.email?.toLowerCase() === normalized,
+    )
+    if (!already) {
+      await patchDocument(
+        `users/${invited.id}`,
+        {
+          plan: true,
+          loginIds: [
+            ...theirSeats,
+            { ...seatRecord, email: invited.data.email ?? normalized },
+          ],
+        },
+        await authToken(),
+      )
+    }
+  }
+  // If they don't have an account yet, the seat still lives on the owner's
+  // doc — once they sign up with this email, they'll need to be re-added,
+  // or `addLicenseSeat` needs a separate "pending invite" path.
+
   return readLicenseState(docId)
 }
 
@@ -232,18 +272,33 @@ export async function setSeatActive(
 ): Promise<LicenseState> {
   const doc = await getUserDoc(docId)
   if (!doc) throw new Error('User document not found')
+  const normalized = email.trim().toLowerCase()
 
   await patchDocument(
     `users/${docId}`,
     {
       loginIds: (doc.loginIds ?? []).map((s) =>
-        s.email?.toLowerCase() === email.trim().toLowerCase()
-          ? { ...s, activate }
-          : s,
+        s.email?.toLowerCase() === normalized ? { ...s, activate } : s,
       ),
     },
     await authToken(),
   )
+
+  // Mirror the activation flip onto the invited user's own doc too.
+  const invited = await findUserByEmail(normalized)
+  if (invited) {
+    const theirSeats = (invited.data.loginIds ?? []) as LicenseSeat[]
+    await patchDocument(
+      `users/${invited.id}`,
+      {
+        loginIds: theirSeats.map((s) =>
+          s.email?.toLowerCase() === normalized ? { ...s, activate } : s,
+        ),
+      },
+      await authToken(),
+    )
+  }
+
   return readLicenseState(docId)
 }
 
@@ -253,15 +308,34 @@ export async function removeLicenseSeat(
 ): Promise<LicenseState> {
   const doc = await getUserDoc(docId)
   if (!doc) throw new Error('User document not found')
+  const normalized = email.trim().toLowerCase()
 
   await patchDocument(
     `users/${docId}`,
     {
       loginIds: (doc.loginIds ?? []).filter(
-        (s) => s.email?.toLowerCase() !== email.trim().toLowerCase(),
+        (s) => s.email?.toLowerCase() !== normalized,
       ),
     },
     await authToken(),
   )
+
+  // Revoke on the invited user's own doc as well, or they'd keep paid/
+  // licensed access forever after being removed.
+  const invited = await findUserByEmail(normalized)
+  if (invited) {
+    const theirSeats = (invited.data.loginIds ?? []) as LicenseSeat[]
+    await patchDocument(
+      `users/${invited.id}`,
+      {
+        plan: false,
+        loginIds: theirSeats.filter(
+          (s) => s.email?.toLowerCase() !== normalized,
+        ),
+      },
+      await authToken(),
+    )
+  }
+
   return readLicenseState(docId)
 }

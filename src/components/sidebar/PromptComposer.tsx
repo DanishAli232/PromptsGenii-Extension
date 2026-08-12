@@ -188,7 +188,7 @@ export function PromptComposer({
         />
 
         <div className="relative flex h-[28px] flex-row items-center gap-1.5">
-          <div className="flex h-full min-w-0 flex-1 flex-row items-center justify-between rounded-[7px] border border-white/10 bg-white/[0.04] px-1.5">
+          <div className="flex h-full min-w-0 flex-1 flex-row items-center justify-between rounded-full border border-white/10 bg-white/[0.04] px-1.5">
             <ParamPopover
               icon={imageSvg}
               label="Image"
@@ -265,7 +265,9 @@ export function PromptComposer({
               <Spinner size={14} />
             ) : (
               <>
-                {magicSvg}
+                <span className="grid place-items-center [&_svg]:size-[14px]">
+                  {magicSvg}
+                </span>
                 Magic
               </>
             )}
