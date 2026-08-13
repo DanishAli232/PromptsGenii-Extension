@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Check, Copy, Pencil, Search, Trash2 } from 'lucide-react'
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Pencil,
+  Search,
+  Shield,
+  Trash2,
+  Zap,
+} from 'lucide-react'
 import { Spinner } from '@/components/ui/spinner'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { rpc } from '@/lib/rpc'
 import { cn } from '@/lib/utils'
-import type { LicenseSeat, LicenseState } from '@/lib/catalog-types'
+import { getMaxUsers } from '@/lib/plan'
+import type { LicenseState } from '@/lib/catalog-types'
 
-/**
- * License seat management — v1's LicenseManager plus License/{Licenseslist,
- * Adduser, DeleteUser, Licenseusers, usersmap}, about 2,000 lines between
- * them. Reached at newtab/index.html?license=true, v1's entry point.
- *
- * Layout follows v1: plans down the left with their tier badge, and seats as
- * cards — not a table — each with an activation switch and a delete action.
- */
 export function LicenseManager() {
   const [state, setState] = useState<LicenseState>({ plans: [], seats: [] })
   const [activeKey, setActiveKey] = useState<string | null>(null)
@@ -61,17 +63,15 @@ export function LicenseManager() {
     const mine = state.seats.filter((s) => s.licenseKey === activeKey)
     const activated = mine.filter((s) => s.activate !== false).length
     const suspended = mine.length - activated
-    const remaining = activePlan?.maxUsers
-      ? Math.max(0, activePlan.maxUsers - mine.length)
-      : 0
-    return { activated, suspended, remaining }
+    const maxUsers = getMaxUsers(activePlan)
+    const remaining = Math.max(0, maxUsers - mine.length)
+    return { activated, suspended, remaining, total: mine.length, maxUsers }
   }, [state.seats, activeKey, activePlan])
 
-  /** v1 emailed the seat holder on every change (`changeStatusofUser`). */
   function notifySeat(email: string, activate: 'true' | 'false' | 'delete') {
     void rpc('notify.user', { email, activate, licenseKey: activeKey ?? '' }).catch(
       () => {
-        /* the seat change already succeeded; the email is best-effort */
+        /* seat change already succeeded; email is best-effort */
       },
     )
   }
@@ -90,7 +90,8 @@ export function LicenseManager() {
   }
 
   return (
-    <div className="min-h-screen bg-[#13141c]">
+    <div className="min-h-screen bg-[#13141c] font-sans text-fg">
+      {/* Header - Old Design Style */}
       <header className="relative flex items-center border-b border-[#2B2D3B] px-8 py-4">
         <img
           src="/brand/wordmark.png"
@@ -103,41 +104,17 @@ export function LicenseManager() {
       </header>
 
       {loading ? (
-        <div className="flex min-h-[calc(100vh-73px)]">
-          <aside className="w-[30%] max-w-[420px] min-w-[300px] border-r border-[#2B2D3B]">
-            <div className="px-8 py-7">
-              <Skeleton className="h-8 w-40" />
-              <Skeleton className="mt-3 h-5 w-56" />
-            </div>
-            <div className="space-y-2 px-6">
-              {Array.from({ length: 6 }, (_, i) => (
-                <Skeleton key={i} className="h-12 w-full rounded-lg" />
-              ))}
-            </div>
-          </aside>
-          <section className="flex-1 px-8 py-7">
-            <Skeleton className="h-8 w-72" />
-            <div className="mt-6 flex gap-3">
-              <Skeleton className="h-11 w-[280px] rounded-lg" />
-              <Skeleton className="h-11 w-32 rounded-lg" />
-              <Skeleton className="h-11 w-32 rounded-lg" />
-            </div>
-            <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 3 }, (_, i) => (
-                <Skeleton key={i} className="h-64 w-full rounded-xl" />
-              ))}
-            </div>
-          </section>
-        </div>
+        <LoadingSkeleton />
       ) : state.plans.length === 0 ? (
         <div className="grid place-items-center py-32 text-center">
+          <Shield size={48} className="mb-4 text-fg-muted" />
           <p className="text-sm text-fg-muted">
-            {error ?? 'You don’t have any multi-seat licenses.'}
+            {error ?? 'You do not have any multi-seat licenses.'}
           </p>
         </div>
       ) : (
         <div className="flex min-h-[calc(100vh-73px)]">
-          {/* ── Plans ─────────────────────────────────────────────────── */}
+          {/* Plans Sidebar - Old Design Style */}
           <aside className="w-[30%] max-w-[420px] min-w-[300px] border-r border-[#2B2D3B]">
             <div className="px-8 py-7">
               <h2 className="text-[26px] leading-tight font-semibold text-[#E7E7E7]">
@@ -168,13 +145,17 @@ export function LicenseManager() {
                   <span className="min-w-0 flex-1 truncate text-[13px] text-fg">
                     {plan.licenseKey}
                   </span>
+                  {plan.licenseKey === activeKey && (
+                    <Zap size={14} className="shrink-0 text-magic-bright" />
+                  )}
                 </button>
               ))}
             </div>
           </aside>
 
-          {/* ── Seats ─────────────────────────────────────────────────── */}
+          {/* Main Content */}
           <section className="flex-1 px-8 py-7">
+            {/* Title and License Key - Old Design Style */}
             <div className="flex items-start justify-between gap-6">
               <h2 className="text-[24px] font-medium text-[#E7E7E7]">
                 Manage your activations
@@ -186,7 +167,7 @@ export function LicenseManager() {
                   onClick={async () => {
                     await navigator.clipboard
                       .writeText(activePlan.licenseKey)
-                      .catch(() => {})
+                      .catch(() => { })
                     setCopied(true)
                     window.setTimeout(() => setCopied(false), 1400)
                   }}
@@ -204,6 +185,7 @@ export function LicenseManager() {
               )}
             </div>
 
+            {/* Search and Actions - Old Design Style */}
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <div className="relative">
                 <Search
@@ -226,18 +208,21 @@ export function LicenseManager() {
               <button
                 type="button"
                 onClick={() => setAdding((a) => !a)}
-                className="ml-auto h-11 cursor-pointer rounded-lg bg-magic/70 px-8 text-[15px] font-medium text-white transition-colors hover:bg-magic outline-none focus-visible:ring-2 focus-visible:ring-magic-bright"
+                className="ml-auto h-11 cursor-pointer rounded-lg bg-magic/70 px-8 text-[15px] font-medium text-white transition-colors hover:bg-magic outline-none focus-visible:ring-2 focus-visible:ring-magic-bright disabled:opacity-50 disabled:cursor-not-allowed"
+                disabled={counts.remaining <= 0}
+                title={counts.remaining <= 0 ? "Seat limit reached" : undefined}
               >
                 Add User
               </button>
             </div>
 
+            {/* Add User Form - Old Design Style */}
             {adding && (
               <form
                 className="mt-4 flex max-w-lg gap-2"
                 onSubmit={(e) => {
                   e.preventDefault()
-                  if (!newEmail.trim() || !activeKey) return
+                  if (!newEmail.trim() || !activeKey || counts.remaining <= 0) return
                   void run(
                     () =>
                       rpc('license.addSeat', {
@@ -264,7 +249,7 @@ export function LicenseManager() {
                 />
                 <button
                   type="submit"
-                  disabled={busy}
+                  disabled={busy || counts.remaining <= 0}
                   className="h-11 cursor-pointer rounded-lg bg-magic px-6 text-[14px] font-medium text-white disabled:opacity-60"
                 >
                   {busy ? <Spinner size={15} /> : 'Add'}
@@ -272,12 +257,19 @@ export function LicenseManager() {
               </form>
             )}
 
-            {error && <p className="mt-4 text-[13px] text-danger">{error}</p>}
+            {/* Error Message */}
+            {error && (
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4">
+                <AlertTriangle size={18} className="mt-0.5 shrink-0 text-danger" />
+                <p className="text-xs text-fg">{error}</p>
+              </div>
+            )}
 
+            {/* Seats Grid - Old Design Style */}
             <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {seats.length === 0 && (
                 <p className="col-span-full py-16 text-center text-sm text-fg-muted">
-                  {search ? `No seats match “${search}”.` : 'No seats assigned yet.'}
+                  {search ? `No seats match "${search}".` : 'No seats assigned yet.'}
                 </p>
               )}
 
@@ -304,61 +296,28 @@ export function LicenseManager() {
         </div>
       )}
 
+      {/* Delete Confirmation Modal - Old Design Style */}
       {confirmDelete && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Remove seat"
-          className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-6"
-          onClick={() => setConfirmDelete(null)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-xl border border-line bg-primary p-5"
-          >
-            <div className="flex items-start gap-3">
-              <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" />
-              <div>
-                <h3 className="text-sm font-semibold">Remove this seat?</h3>
-                <p className="mt-1 text-[13px] leading-relaxed text-fg-muted">
-                  <span className="text-fg">{confirmDelete}</span> will lose access
-                  and be emailed about the change.
-                </p>
-              </div>
-            </div>
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(null)}
-                className="cursor-pointer rounded-lg px-4 py-2 text-[13px] text-fg-muted hover:text-fg"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  void run(
-                    () => rpc('license.removeSeat', { email: confirmDelete }),
-                    () => {
-                      notifySeat(confirmDelete, 'delete')
-                      setConfirmDelete(null)
-                    },
-                  )
-                }
-                className="flex cursor-pointer items-center gap-2 rounded-lg bg-[#e05260] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#c9414e] disabled:opacity-60"
-              >
-                {busy ? <Spinner size={13} /> : <Trash2 size={14} />}
-                Remove
-              </button>
-            </div>
-          </div>
-        </div>
+        <DeleteModal
+          email={confirmDelete}
+          busy={busy}
+          onCancel={() => setConfirmDelete(null)}
+          onConfirm={() =>
+            void run(
+              () => rpc('license.removeSeat', { email: confirmDelete }),
+              () => {
+                notifySeat(confirmDelete, 'delete')
+                setConfirmDelete(null)
+              },
+            )
+          }
+        />
       )}
     </div>
   )
 }
 
+// Old Design Stat Component
 function Stat({
   label,
   value,
@@ -384,13 +343,46 @@ function Stat({
   )
 }
 
+function LoadingSkeleton() {
+  return (
+    <div className="flex min-h-[calc(100vh-73px)]">
+      <aside className="w-[30%] max-w-[420px] min-w-[300px] border-r border-[#2B2D3B]">
+        <div className="px-8 py-7">
+          <Skeleton className="h-8 w-40" />
+          <Skeleton className="mt-3 h-5 w-56" />
+        </div>
+        <div className="space-y-2 px-6">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-12 w-full rounded-lg" />
+          ))}
+        </div>
+      </aside>
+      <section className="flex-1 px-8 py-7">
+        <Skeleton className="h-8 w-72" />
+        <div className="mt-6 flex gap-3">
+          <Skeleton className="h-11 w-[280px] rounded-lg" />
+          <Skeleton className="h-11 w-32 rounded-lg" />
+          <Skeleton className="h-11 w-32 rounded-lg" />
+          <Skeleton className="h-11 w-32 rounded-lg" />
+        </div>
+        <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-64 w-full rounded-xl" />
+          ))}
+        </div>
+      </section>
+    </div>
+  )
+}
+
+// Seat Card
 function SeatCard({
   seat,
   busy,
   onToggle,
   onDelete,
 }: {
-  seat: LicenseSeat
+  seat: any
   busy: boolean
   onToggle: (active: boolean) => void
   onDelete: () => void
@@ -400,57 +392,133 @@ function SeatCard({
   const formatted =
     typeof date === 'string' && !Number.isNaN(Date.parse(date))
       ? new Date(date).toDateString()
-      : 'none'
+      : null
+
+  const displayName = seat.name || seat.email?.split('@')[0]
+  const initial = displayName?.[0]?.toUpperCase() ?? '?'
 
   return (
-    <article className="flex flex-col rounded-xl bg-tabs1 p-5">
+    <article className="group flex flex-col rounded-xl border border-white/5 bg-tabs1 p-5 transition-colors hover:border-white/10">
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-[22px] leading-tight font-semibold text-fg">
-          {seat.name || seat.email?.split('@')[0]}
-        </h3>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="grid size-10 shrink-0 place-items-center rounded-full bg-magic/20 text-[15px] font-semibold text-magic-bright">
+            {initial}
+          </div>
+          <div className="min-w-0">
+            <h3 className="truncate text-[16px] font-semibold text-fg">
+              {displayName}
+            </h3>
+            <span
+              className={cn(
+                'text-[12px] font-medium',
+                active ? 'text-[#2f9e5f]' : 'text-fg-muted',
+              )}
+            >
+              {active ? 'Activated' : 'Suspended'}
+            </span>
+          </div>
+        </div>
         <Switch
           checked={active}
           onCheckedChange={onToggle}
           disabled={busy}
           aria-label={`Activate ${seat.email}`}
-          className={cn(active && '!bg-[#2f9e5f]')}
+          className={cn('shrink-0', active && '!bg-[#2f9e5f]')}
         />
       </div>
 
-      <dl className="mt-3 space-y-1 text-[13px]">
+      <dl className="mt-4 space-y-1.5 border-t border-white/5 pt-3 text-[13px]">
         <Row label="Email" value={seat.email} />
-        <Row label="Date" value={formatted} />
-        <Row label="D-ID" value={(seat.uid as string) || 'none'} />
+        {formatted && <Row label="Date" value={formatted} />}
+        {seat.uid && <Row label="D-ID" value={seat.uid as string} />}
       </dl>
 
-      <div className="mt-2 flex justify-end">
+      <div className="mt-4 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={busy}
+          className="h-10 flex-1 cursor-pointer rounded-lg bg-[#e05260]/90 text-[14px] font-medium text-white transition-colors hover:bg-[#c9414e] disabled:opacity-60 outline-none focus-visible:ring-2 focus-visible:ring-magic-bright"
+        >
+          Delete
+        </button>
         <button
           type="button"
           aria-label={`Edit ${seat.email}`}
           title="Edit"
-          className="grid size-7 cursor-pointer place-items-center rounded text-fg-muted transition-colors hover:text-fg outline-none focus-visible:ring-2 focus-visible:ring-magic-bright"
+          className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-fg-muted transition-colors hover:bg-white/5 hover:text-fg outline-none focus-visible:ring-2 focus-visible:ring-magic-bright"
         >
-          <Pencil size={14} />
+          <Pencil size={15} />
         </button>
       </div>
-
-      <button
-        type="button"
-        onClick={onDelete}
-        disabled={busy}
-        className="mt-3 h-11 w-full cursor-pointer rounded-lg bg-[#e05260] text-[15px] font-medium text-white transition-colors hover:bg-[#c9414e] disabled:opacity-60 outline-none focus-visible:ring-2 focus-visible:ring-magic-bright"
-      >
-        Delete
-      </button>
     </article>
   )
 }
 
 function Row({ label, value }: { label: string; value?: string }) {
   return (
-    <div className="flex gap-2">
-      <dt className="shrink-0 font-semibold text-fg-subtle">{label}:</dt>
-      <dd className="min-w-0 truncate text-fg-muted">{value || 'none'}</dd>
+    <div className="flex items-baseline gap-2">
+      <dt className="shrink-0 text-[11px] font-medium tracking-wide text-fg-muted uppercase">
+        {label}
+      </dt>
+      <dd className="min-w-0 truncate text-fg-subtle">{value}</dd>
+    </div>
+  )
+}
+
+// Old Design Delete Modal
+function DeleteModal({
+  email,
+  busy,
+  onCancel,
+  onConfirm,
+}: {
+  email: string
+  busy: boolean
+  onCancel: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Remove seat"
+      className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-6"
+      onClick={onCancel}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-sm rounded-xl border border-line bg-primary p-5"
+      >
+        <div className="flex items-start gap-3">
+          <AlertTriangle size={18} className="mt-0.5 shrink-0 text-warning" />
+          <div>
+            <h3 className="text-sm font-semibold">Remove this seat?</h3>
+            <p className="mt-1 text-[13px] leading-relaxed text-fg-muted">
+              <span className="text-fg">{email}</span> will lose access
+              and be emailed about the change.
+            </p>
+          </div>
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="cursor-pointer rounded-lg px-4 py-2 text-[13px] text-fg-muted hover:text-fg"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onConfirm}
+            className="flex cursor-pointer items-center gap-2 rounded-lg bg-[#e05260] px-4 py-2 text-[13px] font-medium text-white hover:bg-[#c9414e] disabled:opacity-60"
+          >
+            {busy ? <Spinner size={13} /> : <Trash2 size={14} />}
+            Remove
+          </button>
+        </div>
+      </div>
     </div>
   )
 }

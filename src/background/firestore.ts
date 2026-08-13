@@ -6,6 +6,7 @@ import type {
   TemplateGroup,
 } from '@/lib/catalog-types'
 import type { HistoryEntry } from '@/lib/api-types'
+import { getMaxUsers } from '@/lib/plan'
 import { authToken } from './auth'
 import {
   getDocument,
@@ -183,11 +184,16 @@ export async function setDefaultKey(docId: string, key: string): Promise<void> {
 
 export async function readLicenseState(docId: string): Promise<LicenseState> {
   const doc = await getUserDoc(docId)
+  const rawPlans = (doc?.plans ?? []) as LicenseState['plans']
+  const plans = rawPlans
+    .filter((p) => p?.type && !p.type.trim().toUpperCase().startsWith('T1'))
+    .map((p) => ({
+      ...p,
+      maxUsers: getMaxUsers(p),
+    }))
+
   return {
-    // v1 hid the "T1" starter plan from this screen.
-    plans: ((doc?.plans ?? []) as LicenseState['plans']).filter(
-      (p) => p?.type !== 'T1',
-    ),
+    plans,
     seats: (doc?.loginIds ?? []) as LicenseState['seats'],
   }
 }
@@ -216,9 +222,10 @@ export async function addLicenseSeat(
   }
 
   const plan = (doc.plans ?? []).find((p) => p.licenseKey === licenseKey)
+  const maxUsers = getMaxUsers(plan)
   const used = seats.filter((s) => s.licenseKey === licenseKey).length
-  if (plan?.maxUsers && used >= plan.maxUsers) {
-    throw new Error(`That license is full (${plan.maxUsers} seats).`)
+  if (maxUsers > 0 && used >= maxUsers) {
+    throw new Error(`That license is full (${maxUsers} seats).`)
   }
 
   const seatRecord: LicenseSeat = {

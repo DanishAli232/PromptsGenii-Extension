@@ -1,5 +1,6 @@
 import { FIREBASE_CONFIG } from '@/lib/config'
 import type { CatalogGroup, CatalogItem, TemplateGroup } from '@/lib/catalog-types'
+import { getMaxUsers } from '@/lib/plan'
 
 /**
  * Dev-harness RPC backed by the REAL Firebase project.
@@ -229,8 +230,11 @@ export async function liveRpc(method: string, params: any): Promise<unknown> {
 
     case 'license.state': {
       const doc = (await get(`users/${userDocId}`)) ?? {}
+      const rawPlans = (doc.plans as any[]) ?? []
       return {
-        plans: ((doc.plans as any[]) ?? []).filter((p) => p?.type !== 'T1'),
+        plans: rawPlans
+          .filter((p) => p?.type && !String(p.type).trim().toUpperCase().startsWith('T1'))
+          .map((p) => ({ ...p, maxUsers: getMaxUsers(p) })),
         seats: (doc.loginIds as any[]) ?? [],
       }
     }
@@ -246,8 +250,11 @@ export async function liveRpc(method: string, params: any): Promise<unknown> {
     case 'license.addSeat':
     case 'license.removeSeat': {
       const doc = (await get(`users/${userDocId}`)) ?? {}
+      const rawPlans = (doc.plans as any[]) ?? []
       return {
-        plans: ((doc.plans as any[]) ?? []).filter((p) => p?.type !== 'T1'),
+        plans: rawPlans
+          .filter((p) => p?.type && !String(p.type).trim().toUpperCase().startsWith('T1'))
+          .map((p) => ({ ...p, maxUsers: getMaxUsers(p) })),
         seats: (doc.loginIds as any[]) ?? [],
       }
     }

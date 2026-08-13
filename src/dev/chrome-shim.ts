@@ -23,14 +23,22 @@ async function mockRpc(method: string, params: unknown): Promise<unknown> {
     // state. Fixture data here exercises the seat table itself.
     case 'license.state':
       return LICENSE_STATE
-    case 'license.addSeat':
+    case 'license.addSeat': {
+      const { email, licenseKey } = params as { email: string; licenseKey: string }
+      const plan = LICENSE_STATE.plans.find((p) => p.licenseKey === licenseKey)
+      const maxUsers = plan?.maxUsers ?? 5
+      const used = LICENSE_STATE.seats.filter((s) => s.licenseKey === licenseKey).length
+      if (used >= maxUsers) {
+        throw new Error(`That license is full (${maxUsers} seats).`)
+      }
       LICENSE_STATE.seats.push({
-        email: (params as { email: string }).email,
-        licenseKey: (params as { licenseKey: string }).licenseKey,
-        plan: 'Team',
+        email,
+        licenseKey,
+        plan: plan?.type ?? 'Team',
         activate: true,
       })
       return LICENSE_STATE
+    }
     case 'license.removeSeat': {
       const e = (params as { email: string }).email
       LICENSE_STATE.seats = LICENSE_STATE.seats.filter((s) => s.email !== e)

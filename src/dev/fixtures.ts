@@ -125,11 +125,11 @@ export const LICENSE_STATE: {
   }[]
 } = {
   plans: [
-    { type: 'T2', licenseKey: 'HCDQKE898P80R0SNPVYWW7L8NE', maxUsers: 4 },
-    { type: 'T3', licenseKey: 'HELLLO' },
-    { type: 'T3_1', licenseKey: '4GWQE6CGTZVZ7MOY000ULIOCUW' },
-    { type: 'T1_1', licenseKey: 'WD903J6Q99G1M8FA72PZARYPMZ' },
-    { type: 'T1_2', licenseKey: 'O4NM0XIMXO2T9W1TM94IY85FGL' },
+    { type: 'T2', licenseKey: 'HCDQKE898P80R0SNPVYWW7L8NE', maxUsers: 5 },
+    { type: 'T3', licenseKey: 'HELLLO', maxUsers: 10 },
+    { type: 'T3_1', licenseKey: '4GWQE6CGTZVZ7MOY000ULIOCUW', maxUsers: 10 },
+    { type: 'T1_1', licenseKey: 'WD903J6Q99G1M8FA72PZARYPMZ', maxUsers: 1 },
+    { type: 'T1_2', licenseKey: 'O4NM0XIMXO2T9W1TM94IY85FGL', maxUsers: 1 },
   ],
   seats: [
     {
